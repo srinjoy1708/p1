@@ -1,5 +1,7 @@
 import { mountQrReader } from './qr-reader.mjs';
 import { download } from './downloads.mjs';
+import { mountProfileCamera } from './profile-camera.mjs';
+import { saveTransactionPhoto } from './transaction-photos.mjs';
 
 export function parseUpiLink(value) {
   let url;
@@ -9,8 +11,11 @@ export function parseUpiLink(value) {
   return { recipient:url.searchParams.get('pa').trim(), amount:url.searchParams.get('am') || '' };
 }
 export function mountPaymentSimulator(root, accounts, onRecord, initialSender) {
-  let qr = null, child = null;
-  function dispose() { qr?.dispose(); qr = null; child?.dispose(); child = null; }
+  let qr = null, child = null, photoCamera = null;
+  function dispose() {
+    qr?.dispose(); qr = null; photoCamera?.dispose(); photoCamera = null;
+    child?.dispose(); child = null;
+  }
   const $ = id => root.querySelector('#' + id);
   root.innerHTML = `<div class="eyebrow">CUSTOMER WORKSPACE</div><h1>Send Money Simulator</h1>
     <p class="lead">Create a simulated transaction for financial analysis. No funds are transferred.</p>
@@ -85,6 +90,40 @@ export function mountPaymentSimulator(root, accounts, onRecord, initialSender) {
         $('receiptText').textContent = receipt.replaceAll('\n',' · ');
         $('receiptDownload').onclick = () => download(record.Transaction_ID + '.txt',receipt,'text/plain');
         $('newSim').onclick = () => { dispose(); child = mountPaymentSimulator(root,accounts,onRecord,from.id); };
+        if (record.Fraud_Rules) {
+          const section = document.createElement('section');
+          section.className = 'panel formheading';
+          section.innerHTML = '<h2>Flagged transaction review</h2><p>This simulation was flagged for review. You may choose to attach a photograph to its review record in this browser tab.</p><button type="button" class="primary" id="startReviewPhoto">Add photo with consent</button><div id="reviewCamera"></div><p id="reviewPhotoStatus" role="status" class="muted"></p>';
+          review.append(section);
+          const start = $('startReviewPhoto'), cameraRoot = $('reviewCamera'), status = $('reviewPhotoStatus');
+          start.onclick = () => {
+            start.hidden = true;
+            photoCamera = mountProfileCamera(cameraRoot, { transaction:true });
+            const actions = document.createElement('div'); actions.className = 'toolbar';
+            const send = document.createElement('button'); send.type = 'button'; send.className = 'primary'; send.textContent = 'Send photo for review';
+            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Continue without photo';
+            actions.append(send, cancel); section.append(actions);
+            cancel.onclick = () => {
+              photoCamera?.dispose(); photoCamera = null;
+              cameraRoot.replaceChildren(); actions.remove(); start.hidden = false;
+              status.textContent = 'Photo capture canceled.';
+            };
+            send.onclick = () => {
+              const photo = photoCamera.getPhoto(), consentAt = photoCamera.getConsentAt();
+              if (!photo.photo || !consentAt) {
+                status.textContent = 'Give consent, capture and confirm the photo before sending it for review.'; return;
+              }
+              try {
+                saveTransactionPhoto(sessionStorage, record.Transaction_ID, photo, consentAt);
+                photoCamera.dispose(); photoCamera = null;
+                cameraRoot.replaceChildren(); actions.remove();
+                status.textContent = 'Photo attached to the flagged transaction for review in this browser tab.';
+              } catch {
+                status.textContent = 'The photo could not be saved. Browser storage may be full or unavailable.';
+              }
+            };
+          };
+        }
       } catch (error) { $('reviewStatus').textContent = error.message; $('confirmSim').disabled = false; }
     };
   };
