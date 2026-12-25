@@ -34,3 +34,10 @@ button:disabled{opacity:.45;cursor:default}
 .detailgrid div{background:#f3f6fb;padding:12px;border-radius:9px;overflow-wrap:anywhere}
 .detailgrid small,.detailgrid b{display:block}
 .detailgrid small{color:#61718a;margin-bottom:4px}
+.consent{display:flex;align-items:center;gap:8px;font-size:14px;color:#40516b}
+.consent input{margin:0;width:18px;height:18px;min-width:0}
+.camera-preview{margin-top:14px;max-width:380px;border-radius:12px;overflow:hidden;background:#0b1739}
+.camera-preview video,.camera-preview img{display:block;width:100%;max-height:320px;object-fit:contain}
+.camera-preview[hidden],.camera-preview [hidden],.camera-actions [hidden]{display:none}
+.profile-photo{margin:16px 0}.profile-photo img{display:block;width:140px;max-height:170px;object-fit:contain;border-radius:10px;background:#eef3fa}
+.profile-photo figcaption{font-size:12px;color:#61718a;margin-top:6px}

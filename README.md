@@ -2,6 +2,8 @@
 
 A static financial analytics workspace using fictional data. The landing page links to the banker and customer workspaces. Banker views include an overview, account entry and directory, transaction history, flagged activity, analytics and CSV analysis. The customer view provides a fictional account summary and activity selector. Demo account entries and review notes are stored in browser session storage when available.
 
+The account-entry form includes optional consent-based webcam capture for a demo profile photo. Confirmed photos appear in the account details in the same browser session. Camera access requires HTTPS or localhost. Photos are not uploaded to a server, and browser storage limits may prevent a session from being saved.
+
 This project does not include authentication, payment execution, server-persistent accounts, document storage or a banking backend. It is not a production banking application. Use fictional data only.
 
 ## Vercel

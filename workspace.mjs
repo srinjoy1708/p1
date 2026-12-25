@@ -1,5 +1,6 @@
 import { accounts, transactions } from './demo-data.mjs';
 import { downloadCsv } from './downloads.mjs';
+import { mountDemoCamera } from './camera-demo.mjs';
 const $ = id => document.getElementById(id);
 const displayText = value => {
   const element = document.createElement('span');
@@ -11,6 +12,7 @@ const titles = { overview:'Overview', accounts:'Customer accounts', create:'Crea
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
+let camera = null;
 let addedAccounts = [];
 try {
   addedAccounts = JSON.parse(sessionStorage.getItem('trustbank-demo-accounts') || '[]');
@@ -160,13 +162,20 @@ function createAccount() {
           <label>Demo opening balance (₹)<input name="balance" type="number" min="0" max="100000000" step="0.01" value="0" required></label>
           <label>Account status<select name="status"><option>Active</option><option>Inactive</option><option>Frozen</option></select></label>
         </div>
+        <section id="photoModule"></section>
         <p class="muted">The demo assigns an account number and UPI-style identifier automatically.</p>
         <div class="toolbar"><button type="submit" class="primary">Create demo account</button><button type="reset">Reset</button><a class="action" href="#accounts">Cancel</a></div>
         <p id="formMessage" role="status"></p>
       </form>
     </section>`;
+  camera = mountDemoCamera($('photoModule'));
+  $('accountForm').addEventListener('reset', () => camera?.reset());
   $('accountForm').addEventListener('submit', e => {
     e.preventDefault();
+    if (camera?.pending()) {
+      $('formMessage').textContent = 'Confirm the photo or cancel the camera before creating the demo account.';
+      return;
+    }
     const f = new FormData(e.currentTarget);
     if (accounts.some(a => a.email === String(f.get('email')).trim().toLowerCase() || a.mobile === f.get('mobile'))) {
       $('formMessage').textContent = 'That email or mobile number already exists in this demo session.';
@@ -179,6 +188,7 @@ function createAccount() {
       type:f.get('type'), status:f.get('status'), balance:Number(f.get('balance')),
       email:String(f.get('email')).trim().toLowerCase(), mobile:f.get('mobile'),
       dob:f.get('dob'), address:f.get('address'), nominee:f.get('nominee'), relationship:f.get('relationship'),
+      ...camera?.getPhoto(),
       opened:new Date().toISOString().slice(0,10)
     };
     accounts.push(account);
@@ -208,6 +218,12 @@ function accountDetail(id) {
     ['Status',a.status],['Opened',a.opened],['Demo balance',money(a.balance)],['Email',a.email || 'Not provided'],
     ['Mobile',a.mobile || 'Not provided'],['Nominee',a.nominee || 'Not provided']];
   dialog.innerHTML = `<h2>${displayText(a.name)}</h2><div class="detailgrid">${fields.map(([k,v]) => `<div><small>${k}</small><b>${displayText(v)}</b></div>`).join('')}</div><div class="toolbar"><button>Close</button></div>`;
+  if (a.photo) {
+    const figure = document.createElement('figure'), img = document.createElement('img'), caption = document.createElement('figcaption');
+    figure.className = 'profile-photo'; img.src = a.photo; img.alt = 'Demo profile photograph';
+    caption.textContent = 'Demo profile photo · ' + new Date(a.photoCapturedAt).toLocaleString();
+    figure.append(img,caption); dialog.querySelector('.toolbar').before(figure);
+  }
   document.body.append(dialog);
   dialog.querySelector('button').onclick = () => dialog.close();
   dialog.addEventListener('close',() => dialog.remove(),{once:true}); dialog.showModal();
@@ -218,6 +234,7 @@ document.addEventListener('click',e => {
   if (account) accountDetail(account.dataset.account);
 });
 function navigate() {
+  camera?.dispose(); camera = null;
   const hash = location.hash.slice(1);
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
@@ -225,3 +242,4 @@ function navigate() {
   if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
+window.addEventListener('pagehide',() => camera?.dispose());
