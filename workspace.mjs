@@ -35,8 +35,13 @@ try {
   transactions.push(...classifySimulations(simulations));
   flagged.push(...transactions.filter(r => r.Fraud_Rules));
 } catch { simulations = []; }
-function recordSimulation(from,to,amount,description) {
-  const record = makeSimulation(from,to,amount,description);
+function previewSimulation(from,to,amount,description) {
+  const draft = makeSimulation(from,to,amount,description);
+  const classified = classifySimulations([...simulations,draft]);
+  return { draft, flagged:!!classified.find(r => r.Transaction_ID === draft.Transaction_ID)?.Fraud_Rules };
+}
+function recordSimulation(from,to,amount,description,draft) {
+  const record = draft || makeSimulation(from,to,amount,description);
   const next = [...simulations,record], classified = classifySimulations(next);
   simulations = next;
   transactions.splice(0,transactions.length,...classified);
@@ -366,7 +371,7 @@ function navigate() {
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
+  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected,previewSimulation); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
 window.addEventListener('pagehide',() => { camera?.dispose(); simulator?.dispose(); });

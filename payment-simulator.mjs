@@ -1,7 +1,7 @@
 import { mountQrReader } from './qr-reader.mjs';
 import { download } from './downloads.mjs';
 import { mountProfileCamera } from './profile-camera.mjs';
-import { saveTransactionPhoto } from './transaction-photos.mjs';
+import { saveTransactionPhoto, removeTransactionPhoto } from './transaction-photos.mjs';
 
 export function parseUpiLink(value) {
   let url;
@@ -10,12 +10,14 @@ export function parseUpiLink(value) {
     throw new Error('The link must contain a UPI recipient address.');
   return { recipient:url.searchParams.get('pa').trim(), amount:url.searchParams.get('am') || '' };
 }
-export function mountPaymentSimulator(root, accounts, onRecord, initialSender) {
-  let qr = null, child = null, photoCamera = null;
-  function dispose() {
-    qr?.dispose(); qr = null; photoCamera?.dispose(); photoCamera = null;
-    child?.dispose(); child = null;
+
+export function mountPaymentSimulator(root, accounts, onRecord, initialSender, preview) {
+  let qr = null, child = null, camera = null;
+  function stopInputs() {
+    qr?.dispose(); qr = null;
+    camera?.dispose(); camera = null;
   }
+  function dispose() { stopInputs(); child?.dispose(); child = null; }
   const $ = id => root.querySelector('#' + id);
   root.innerHTML = `<div class="eyebrow">CUSTOMER WORKSPACE</div><h1>Send Money Simulator</h1>
     <p class="lead">Create a simulated transaction for financial analysis. No funds are transferred.</p>
@@ -37,16 +39,18 @@ export function mountPaymentSimulator(root, accounts, onRecord, initialSender) {
       <div id="simReview" hidden></div>
     </section>`;
   const sender = $('simSender'), method = $('simMethod'), recipient = $('simRecipient'), amount = $('simAmount');
-  for (const a of accounts) { const option = document.createElement('option'); option.value = a.id; option.textContent = a.name + ' · ' + a.number; sender.append(option); }
+  for (const a of accounts) {
+    const option = document.createElement('option'); option.value = a.id;
+    option.textContent = a.name + ' · ' + a.number; sender.append(option);
+  }
   if (accounts.some(a => a.id === initialSender)) sender.value = initialSender;
   if (accounts.length < 2) {
     $('simForm').hidden = true; $('simMessage').textContent = 'Create at least two accounts before simulating a transaction.';
-    $('simMessage').hidden = false;
     root.querySelector('.panel').append($('simMessage'));
     return { dispose };
   }
   function changeMethod() {
-    dispose(); recipient.value = ''; $('simMessage').textContent = '';
+    stopInputs(); recipient.value = ''; $('simMessage').textContent = '';
     const scanning = method.value === 'qr';
     $('recipientField').hidden = scanning; recipient.required = !scanning; $('qrField').hidden = !scanning;
     if (scanning) {
@@ -74,57 +78,54 @@ export function mountPaymentSimulator(root, accounts, onRecord, initialSender) {
     if (!amount.value || !amount.checkValidity() || Number(amount.value) <= 0) {
       $('simMessage').textContent = 'Enter a positive amount with up to two decimal places.'; return;
     }
-    dispose();
-    $('simForm').hidden = true; const review = $('simReview'); review.hidden = false;
-    review.innerHTML = '<h2>Review transaction</h2><p id="reviewText"></p><p class="muted">Confirming creates a simulation record only.</p><div class="toolbar"><button id="confirmSim" class="primary">Confirm simulation</button><button id="editSim">Back</button></div><p id="reviewStatus" role="status"></p>';
-    $('reviewText').textContent = from.name + ' → ' + to.name + ' · ₹' + Number(amount.value).toLocaleString('en-IN', {minimumFractionDigits:2});
-    $('editSim').onclick = () => { review.hidden = true; $('simForm').hidden = false; if (method.value === 'qr') changeMethod(); };
-    $('confirmSim').onclick = () => {
-      $('confirmSim').disabled = true;
-      try {
-        const record = onRecord(from,to,amount.value,$('simDescription').value);
-        review.innerHTML = '<h2>Simulation receipt</h2><p id="receiptText"></p><div class="toolbar"><button id="receiptDownload">Download receipt</button><button id="newSim" class="primary">New simulation</button></div>';
-        const receipt = ['SIMULATED TRANSACTION', 'Reference: ' + record.Transaction_ID, 'From: ' + from.name,
-          'To: ' + to.name, 'Amount: INR ' + amount.value, 'Date: ' + record.Transaction_Date,
-          'Time: ' + record.Transaction_Time, 'Rules: ' + (record.Fraud_Rules || 'None'), 'No funds were transferred.'].join('\n');
-        $('receiptText').textContent = receipt.replaceAll('\n',' · ');
-        $('receiptDownload').onclick = () => download(record.Transaction_ID + '.txt',receipt,'text/plain');
-        $('newSim').onclick = () => { dispose(); child = mountPaymentSimulator(root,accounts,onRecord,from.id); };
-        if (record.Fraud_Rules) {
-          const section = document.createElement('section');
-          section.className = 'panel formheading';
-          section.innerHTML = '<h2>Flagged transaction review</h2><p>This simulation was flagged for review. You may choose to attach a photograph to its review record in this browser tab.</p><button type="button" class="primary" id="startReviewPhoto">Add photo with consent</button><div id="reviewCamera"></div><p id="reviewPhotoStatus" role="status" class="muted"></p>';
-          review.append(section);
-          const start = $('startReviewPhoto'), cameraRoot = $('reviewCamera'), status = $('reviewPhotoStatus');
-          start.onclick = () => {
-            start.hidden = true;
-            photoCamera = mountProfileCamera(cameraRoot, { transaction:true });
-            const actions = document.createElement('div'); actions.className = 'toolbar';
-            const send = document.createElement('button'); send.type = 'button'; send.className = 'primary'; send.textContent = 'Send photo for review';
-            const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Continue without photo';
-            actions.append(send, cancel); section.append(actions);
-            cancel.onclick = () => {
-              photoCamera?.dispose(); photoCamera = null;
-              cameraRoot.replaceChildren(); actions.remove(); start.hidden = false;
-              status.textContent = 'Photo capture canceled.';
-            };
-            send.onclick = () => {
-              const photo = photoCamera.getPhoto(), consentAt = photoCamera.getConsentAt();
-              if (!photo.photo || !consentAt) {
-                status.textContent = 'Give consent, capture and confirm the photo before sending it for review.'; return;
-              }
-              try {
-                saveTransactionPhoto(sessionStorage, record.Transaction_ID, photo, consentAt);
-                photoCamera.dispose(); photoCamera = null;
-                cameraRoot.replaceChildren(); actions.remove();
-                status.textContent = 'Photo attached to the flagged transaction for review in this browser tab.';
-              } catch {
-                status.textContent = 'The photo could not be saved. Browser storage may be full or unavailable.';
-              }
-            };
-          };
+    const value = amount.value, description = $('simDescription').value;
+    let result;
+    try { result = preview(from,to,value,description); }
+    catch (error) { $('simMessage').textContent = error.message; return; }
+    stopInputs();
+    $('simForm').hidden = true;
+    const review = $('simReview'); review.hidden = false;
+    function back() {
+      stopInputs(); review.hidden = true; review.replaceChildren(); $('simForm').hidden = false;
+      if (method.value === 'qr') changeMethod();
+    }
+    function showReview(photo = null, consentAt = null) {
+      stopInputs();
+      review.innerHTML = '<h2>Review transaction</h2><p id="reviewText"></p><p class="muted">Confirming creates a simulation record only.</p><div class="toolbar"><button id="confirmSim" class="primary">Confirm simulation</button><button id="editSim">Back</button></div><p id="reviewStatus" role="status"></p>';
+      $('reviewText').textContent = from.name + ' → ' + to.name + ' · ₹' + Number(value).toLocaleString('en-IN', {minimumFractionDigits:2});
+      $('editSim').onclick = back;
+      $('confirmSim').onclick = () => {
+        $('confirmSim').disabled = true;
+        let attached = false;
+        try {
+          if (result.flagged && (!photo || !consentAt)) throw new Error('A confirmed photo and consent are required.');
+          if (photo) { saveTransactionPhoto(sessionStorage, result.draft.Transaction_ID, photo, consentAt); attached = true; }
+          const record = onRecord(from,to,value,description,result.draft);
+          review.innerHTML = '<h2>Simulation receipt</h2><p id="receiptText"></p><div class="toolbar"><button id="receiptDownload">Download receipt</button><button id="newSim" class="primary">New simulation</button></div>';
+          const receipt = ['SIMULATED TRANSACTION', 'Reference: ' + record.Transaction_ID, 'From: ' + from.name,
+            'To: ' + to.name, 'Amount: INR ' + value, 'Date: ' + record.Transaction_Date,
+            'Time: ' + record.Transaction_Time, 'Rules: ' + (record.Fraud_Rules || 'None'),
+            ...(attached ? ['Photo attached for review in this browser tab.'] : []), 'No funds were transferred.'].join('\n');
+          $('receiptText').textContent = receipt.replaceAll('\n',' · ');
+          $('receiptDownload').onclick = () => download(record.Transaction_ID + '.txt',receipt,'text/plain');
+          $('newSim').onclick = () => { dispose(); child = mountPaymentSimulator(root,accounts,onRecord,from.id,preview); };
+        } catch (error) {
+          if (attached) { try { removeTransactionPhoto(sessionStorage,result.draft.Transaction_ID); } catch { /* Storage unavailable. */ } }
+          $('reviewStatus').textContent = 'Could not complete the simulation or save the photo. Check browser storage and try again.';
+          $('confirmSim').disabled = false;
         }
-      } catch (error) { $('reviewStatus').textContent = error.message; $('confirmSim').disabled = false; }
+      };
+    }
+    if (!result.flagged) { showReview(); return; }
+    review.innerHTML = '<h2>Photo consent for flagged transaction</h2><p>This simulation requires a confirmed photograph for review. You can cancel if you do not consent.</p><div id="beforePhoto"></div><div class="toolbar"><button id="continuePhoto" class="primary">Continue to review</button><button id="cancelPhoto">Cancel transaction</button></div><p id="photoStatus" role="status"></p>';
+    camera = mountProfileCamera($('beforePhoto'), { transaction:true });
+    $('cancelPhoto').onclick = back;
+    $('continuePhoto').onclick = () => {
+      const photo = camera.getPhoto(), consentAt = camera.getConsentAt();
+      if (!photo.photo || !consentAt) {
+        $('photoStatus').textContent = 'Select consent, capture the photo and confirm it before continuing.'; return;
+      }
+      showReview(photo, consentAt);
     };
   };
   return { dispose };
