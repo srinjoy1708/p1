@@ -1,7 +1,7 @@
 :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#162c50;background:#f3f6fb;font-synthesis:none}
 *{box-sizing:border-box}body{margin:0}.shell{display:flex;min-height:100vh}
 .sidebar{width:252px;flex-shrink:0;background:#0b1739;color:#e5edff;display:flex;flex-direction:column;padding:26px 16px;gap:8px}
-.brand{display:flex;align-items:center;gap:12px;padding:0 8px 29px;letter-spacing:.1em}.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#60a5fa,#2563eb);color:white;font-size:26px;font-weight:800}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 29px;letter-spacing:.1em}.logo{width:60px;height:52px;object-fit:contain;display:block}
 .brand b,.brand small{display:block}.brand small{font-size:9px;color:#9fb5da;margin-top:4px}
 .navlabel{font-size:10px;letter-spacing:.14em;color:#91a6c8;font-weight:750;padding:14px 10px 7px}
 nav{display:grid;gap:4px}nav a{color:#cbd8ee;text-decoration:none;border-radius:9px;padding:12px 11px;display:flex;align-items:center;gap:12px;font-size:16px}nav a span{font-size:14px;font-weight:550}nav a:hover,nav a.active{background:#1b3261;color:white}nav a.active{box-shadow:inset 3px 0 #60a5fa}
@@ -44,7 +44,7 @@ button:disabled{opacity:.45;cursor:default}
 
 /* Heritage banking finish */
 :root{font-family:Inter,"Segoe UI",sans-serif;color:#29312e;background:#f5f2eb}
-.sidebar{background:#172b2a;color:#e8e6df;border-right:1px solid #b79a63}.logo{border-radius:50%;background:#b79a63;color:#172b2a;font-family:Georgia,serif;box-shadow:inset 0 0 0 1px #d8c69e}
+.sidebar{background:#172b2a;color:#e8e6df;border-right:1px solid #b79a63}.logo{border-radius:0;background:transparent;box-shadow:none}
 .brand{letter-spacing:.14em}.brand small,.home-link{color:#c7b991}.navlabel{color:#b2ad9c}nav a{color:#d4d8d0;border-radius:3px}nav a:hover,nav a.active{background:#29413a;color:#fff}nav a.active{box-shadow:inset 3px 0 #c4a66a}
 .sidefoot{border-color:#40534a;color:#e2dfd5}.sidefoot small{color:#c2c0b5}.header{background:#fbfaf6;border-color:#e1dbce;color:#74776f}.workspace-badge{border-color:#d1c4a5;background:#f1ede3;color:#665638;border-radius:2px}
 .eyebrow{color:#8a7445;letter-spacing:.18em}h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.025em;color:#172b2a;font-weight:500}
