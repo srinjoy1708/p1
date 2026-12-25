@@ -11,7 +11,7 @@ const displayText = value => {
   return element.innerHTML;
 };
 const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:2 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard', send:'Send money', 'customer-transactions':'Customer transactions' };
+const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', balance:'Check balance', send:'Send money', 'customer-transactions':'Check transactions' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
@@ -130,25 +130,22 @@ function directory() {
   };
   update();
 }
-function customer() {
-  const a = accounts.find(x => x.id === selected) || accounts[0];
-  if (!a) {
-    $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','No customer accounts have been created yet.') +
-      '<section class="panel"><p>Ask your bank to create an account.</p></section>';
-    return;
-  }
-  const sent = transactions.filter(r => successful(r) && r.Sender_Account_Number === a.number);
-  const received = transactions.filter(r => successful(r) && r.Receiver_UPI_ID === a.upi);
-  const sum = rows => rows.reduce((s,r) => s + Number(r.Amount),0);
-  const activity = transactions.filter(r => r.Sender_Account_Number === a.number || r.Receiver_UPI_ID === a.upi);
-  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','Explore a customer’s account summary and transaction activity.') +
-    `<div class="toolbar"><label for="customerSelect">Customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
-    <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${displayText(a.name)}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
-    metrics([['Balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
-    `<div class="toolbar"><a class="action" href="#send">Send money simulator →</a></div>
-      <section class="panel"><h2>Account activity</h2>${customerTable(activity,a)}
-      <p><a class="action" href="#customer-transactions">View customer transactions →</a></p></section>`;
-  $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
+function accountPicker(id = '') {
+  return `<div class="toolbar"><label for="viewAccount">Bank account</label><select id="viewAccount">
+    <option value="">Select an account</option>
+    ${accounts.map(a => `<option value="${a.id}" ${a.id === id ? 'selected' : ''}>${displayText(a.name)} · •••• ${displayText(a.number.slice(-4))}</option>`).join('')}
+    </select></div>`;
+}
+function bindAccountPicker(render) {
+  $('viewAccount').onchange = e => render(e.target.value);
+}
+function balance(id = '') {
+  const a = accounts.find(x => x.id === id);
+  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Check balance','Select a bank account to view its balance.') +
+    `<section class="panel">${accountPicker(id)}
+      ${!accounts.length ? '<p>Ask your bank to create an account.</p>' : ''}
+      ${a ? metrics([['Balance',money(a.balance)],['Account status',displayText(a.status)]]) : ''}</section>`;
+  bindAccountPicker(balance);
 }
 function customerTable(rows, account) {
   if (!rows.length) return '<p class="muted">No transactions for this account.</p>';
@@ -160,21 +157,21 @@ function customerTable(rows, account) {
         <td>${displayText(r.Transaction_Date)} ${displayText(r.Transaction_Time)}</td><td>${displayText(r.Transaction_Status)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
-function customerTransactions() {
-  const a = accounts.find(x => x.id === selected) || accounts[0];
-  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer transactions','View the selected account’s sent and received transactions.');
+function customerTransactions(id = '') {
+  const a = accounts.find(x => x.id === id);
+  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Check transactions','Select a bank account to view its sent and received transactions.') +
+    `<section class="panel">${accountPicker(id)}</section>`;
+  bindAccountPicker(customerTransactions);
   if (!a) {
-    $('view').innerHTML += '<section class="panel"><p>No customer accounts have been created yet. Ask your bank to create an account.</p></section>';
+    if (!accounts.length) $('view').insertAdjacentHTML('beforeend','<section class="panel"><p>Ask your bank to create an account.</p></section>');
     return;
   }
-  selected = a.id;
-  $('view').innerHTML += `<section class="panel">
-    <div class="toolbar"><label for="historyCustomer">Customer</label>
-      <select id="historyCustomer">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select>
+  $('view').insertAdjacentHTML('beforeend', `<section class="panel">
+    <div class="toolbar">
       <label>Direction <select id="direction"><option value="all">All</option><option value="sent">Sent</option><option value="received">Received</option></select></label>
       <label>From <input id="historyFrom" type="date"></label><label>To <input id="historyTo" type="date"></label>
       <button id="historyExport">Export CSV ↓</button></div><div id="historyList"></div><p id="historyCount" class="muted"></p>
-    </section>`;
+    </section>`);
   let rows = [];
   function update() {
     const direction = $('direction').value, from = $('historyFrom').value, to = $('historyTo').value;
@@ -187,7 +184,6 @@ function customerTransactions() {
     $('historyCount').textContent = rows.length + ' transactions';
     $('historyExport').disabled = !rows.length;
   }
-  $('historyCustomer').onchange = e => { selected = e.target.value; customerTransactions(); };
   for (const id of ['direction','historyFrom','historyTo']) $(id).onchange = update;
   $('historyExport').onclick = () => downloadCsv('customer-transactions.csv',rows,
     ['Transaction_ID','Sender_Name','Receiver_Name','Amount','Transaction_Date','Transaction_Time','Transaction_Status']);
@@ -369,12 +365,12 @@ function navigate() {
   simulator?.dispose(); simulator = null;
   const hash = location.hash.slice(1);
   const customerWorkspace = document.body.dataset.workspace === 'customer';
-  const pages = customerWorkspace ? ['customer','send','customer-transactions'] :
+  const pages = customerWorkspace ? ['send','balance','customer-transactions'] :
     ['overview','accounts','created','create','transactions','flags','analytics'];
   page = pages.includes(hash) ? hash : pages[0];
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected,previewSimulation); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
+  if (page === 'overview') overview(); else if (page === 'balance') balance(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected,previewSimulation); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
 window.addEventListener('pagehide',() => { camera?.dispose(); simulator?.dispose(); });
