@@ -44,6 +44,7 @@ button:disabled{opacity:.45;cursor:default}
 
 /* Heritage banking finish */
 :root{font-family:Inter,"Segoe UI",sans-serif;color:#29312e;background:#f5f2eb}
+body{min-height:100vh;background-color:transparent;background-image:linear-gradient(rgba(245,242,235,.78),rgba(245,242,235,.78)),url("./assets/trustbank-background.png");background-position:center;background-size:cover;background-attachment:fixed}
 .sidebar{background:#172b2a;color:#e8e6df;border-right:1px solid #b79a63}.logo{border-radius:0;background:transparent;box-shadow:none}
 .brand{letter-spacing:.14em}.brand small,.home-link{color:#c7b991}.navlabel{color:#b2ad9c}nav a{color:#d4d8d0;border-radius:3px}nav a:hover,nav a.active{background:#29413a;color:#fff}nav a.active{box-shadow:inset 3px 0 #c4a66a}
 .sidefoot{border-color:#40534a;color:#e2dfd5}.sidefoot small{color:#c2c0b5}.header{background:#fbfaf6;border-color:#e1dbce;color:#74776f}.workspace-badge{border-color:#d1c4a5;background:#f1ede3;color:#665638;border-radius:2px}

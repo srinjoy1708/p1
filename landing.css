@@ -26,6 +26,7 @@ footer{padding:14px max(6vw,22px) 24px;color:#61718a;font-size:12px}footer span{
 
 /* Heritage banking finish */
 :root{font-family:Inter,"Segoe UI",sans-serif;color:#242a2c;background:#f5f2eb}
+body{min-height:100vh;background-color:transparent;background-image:linear-gradient(rgba(245,242,235,.78),rgba(245,242,235,.78)),url("./assets/trustbank-background.png");background-position:center;background-size:cover;background-attachment:fixed}
 .mast{background:#172b2a;border-bottom:1px solid #aa8d59;padding-top:20px;padding-bottom:20px}
 .emblem{border-radius:0;background:transparent;box-shadow:none}
 .brand{letter-spacing:.14em}.brand small{color:#c7b991}.edition{border-color:#61716b;color:#e2dfd5}.edition i{background:#b79a63}
