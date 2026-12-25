@@ -1,15 +1,30 @@
 import { accounts, transactions } from './demo-data.mjs';
+import { downloadCsv } from './downloads.mjs';
 const $ = id => document.getElementById(id);
 const displayText = value => {
   const element = document.createElement('span');
   element.textContent = String(value);
   return element.innerHTML;
 };
-const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', customer:'Customer dashboard' };
+const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:2 }).format(n);
+const titles = { overview:'Overview', accounts:'Customer accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
+let addedAccounts = [];
+try {
+  addedAccounts = JSON.parse(sessionStorage.getItem('trustbank-demo-accounts') || '[]');
+  if (Array.isArray(addedAccounts)) accounts.push(...addedAccounts);
+  else addedAccounts = [];
+  for (const [id,note] of JSON.parse(sessionStorage.getItem('trustbank-demo-notes') || '[]')) notes.set(id,note);
+} catch { addedAccounts = []; }
+function saveSession() {
+  try {
+    sessionStorage.setItem('trustbank-demo-accounts',JSON.stringify(addedAccounts));
+    sessionStorage.setItem('trustbank-demo-notes',JSON.stringify([...notes]));
+    return true;
+  } catch { return false; }
+}
 let page = 'overview', selected = accounts[0].id;
 const intro = (tag, title, description) => `<div class="eyebrow">${tag}</div><h1>${title}</h1><p class="lead">${description}</p>`;
 function metrics(items) {
@@ -29,9 +44,9 @@ function chart() {
 }
 function table(rows, mode = 'transactions') {
   const isAccount = mode === 'accounts';
-  const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status'] : ['Transaction','Sender','Recipient','Amount','Date','Status','Rules',''];
+  const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status',''] : ['Transaction','Sender','Recipient','Amount','Date','Status','Rules',''];
   const body = rows.map(r => {
-    if (isAccount) return `<tr><td>${displayText(r.name)}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td></tr>`;
+    if (isAccount) return `<tr><td>${displayText(r.name)}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td><td><button data-account="${r.id}">Details</button></td></tr>`;
     return `<tr><td>${r.Transaction_ID}</td><td>${r.Sender_Name}</td><td>${r.Receiver_Name}</td><td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${headers.length}">No matching records.</td></tr>`}</tbody></table></div>`;
@@ -52,15 +67,34 @@ function directory() {
   const isAccount = page === 'accounts', isFlag = page === 'flags';
   const data = isAccount ? accounts : isFlag ? flagged : transactions;
   $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],isAccount ? 'Browse the fictional customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : 'Browse the complete demonstration transaction ledger.') +
-    `<section class="panel"><div class="toolbar"><input id="query" placeholder="Search records" aria-label="Search records"><select id="filter" aria-label="Filter records"><option value="">All records</option>${(isAccount ? ['Active','Inactive','Frozen'] : isFlag ? ['R1','R2'] : ['Success','Failed']).map(s => `<option>${s}</option>`).join('')}</select></div><div id="list"></div><p id="listcount" class="muted"></p></section>`;
+    `<section class="panel"><div class="toolbar"><input id="query" placeholder="Search records" aria-label="Search records"><select id="filter" aria-label="Filter records"><option value="">All records</option>${(isAccount ? ['Active','Inactive','Frozen'] : isFlag ? ['R1','R2'] : ['Success','Failed']).map(s => `<option>${s}</option>`).join('')}</select>
+    ${isAccount ? '<a class="action" href="#create">＋ Create account</a>' : '<label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="sort" aria-label="Sort by date"><option value="new">Newest first</option><option value="old">Oldest first</option></select>'}
+    <button id="exportList">Export filtered CSV ↓</button></div><div id="list"></div>
+    <div class="pagination"><span id="listcount" class="muted"></span><div><button id="prev">Previous</button> <button id="next">Next</button></div></div></section>`;
+  let current = 0, filtered = [];
+  const size = 10;
   function update() {
     const q = $('query').value.toLowerCase(), f = $('filter').value;
-    const rows = data.filter(r => Object.values(r).join(' ').toLowerCase().includes(q) &&
-      (!f || (isAccount ? r.status === f : isFlag ? r.Fraud_Rules.includes(f) : r.Transaction_Status === f)));
-    $('list').innerHTML = table(rows,isAccount ? 'accounts' : 'transactions');
-    $('listcount').textContent = rows.length + ' records';
+    filtered = data.filter(r => Object.values(r).join(' ').toLowerCase().includes(q) &&
+      (!f || (isAccount ? r.status === f : isFlag ? r.Fraud_Rules.includes(f) : r.Transaction_Status === f)) &&
+      (isAccount || ((!$('from').value || r.Transaction_Date >= $('from').value) && (!$('to').value || r.Transaction_Date <= $('to').value))));
+    if (!isAccount && $('sort').value === 'old') filtered.reverse();
+    current = Math.min(current, Math.max(0, Math.ceil(filtered.length / size) - 1));
+    $('list').innerHTML = table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions');
+    $('listcount').textContent = filtered.length ? `Page ${current + 1} of ${Math.ceil(filtered.length / size)} · ${filtered.length} records` : '0 records';
+    $('prev').disabled = current === 0; $('next').disabled = (current + 1) * size >= filtered.length;
   }
-  $('query').addEventListener('input',update); $('filter').addEventListener('change',update); update();
+  const reset = () => { current = 0; update(); };
+  $('query').addEventListener('input',reset); $('filter').addEventListener('change',reset);
+  if (!isAccount) for (const id of ['from','to','sort']) $(id).addEventListener('change',reset);
+  $('prev').onclick = () => { current--; update(); };
+  $('next').onclick = () => { current++; update(); };
+  $('exportList').onclick = () => {
+    const columns = isAccount ? ['id','name','number','upi','type','opened','status','balance'] :
+      ['Transaction_ID','Sender_Name','Sender_Account_Number','Sender_UPI_ID','Receiver_Name','Receiver_UPI_ID','Amount','Transaction_Date','Transaction_Time','Transaction_Status','Fraud_Rules'];
+    downloadCsv(page + '.csv', filtered, columns);
+  };
+  update();
 }
 function customer() {
   const a = accounts.find(x => x.id === selected) || accounts[0];
@@ -75,10 +109,40 @@ function customer() {
     `<section class="panel"><h2>Account activity</h2>${table(activity)}</section>`;
   $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
 }
+function analytics() {
+  $('view').innerHTML = intro('BANKER WORKSPACE','Banking analytics','Explore the demonstration ledger by date, transaction value and rule distribution.') +
+    `<section class="panel"><div class="toolbar"><label>From <input id="aFrom" type="date"></label><label>To <input id="aTo" type="date"></label><button id="aReset">Clear dates</button></div></section><div id="analyticsResults"></div>`;
+  function draw() {
+    const rows = transactions.filter(r => (!$('aFrom').value || r.Transaction_Date >= $('aFrom').value) && (!$('aTo').value || r.Transaction_Date <= $('aTo').value));
+    const good = rows.filter(successful), marked = rows.filter(r => r.Fraud_Rules);
+    const sum = list => list.reduce((n,r) => n + Number(r.Amount),0);
+    const days = [...new Set(rows.map(r => r.Transaction_Date))].sort();
+    const daily = days.map(day => ({ label:day, count:rows.filter(r => r.Transaction_Date === day).length, value:sum(good.filter(r => r.Transaction_Date === day)) }));
+    function bars(items, format = n => String(n)) {
+      const max = Math.max(1,...items.map(i => i.value));
+      return `<div class="chartbars">${items.map(i => `<div><div class="barlabel"><span>${i.label}</span><b>${format(i.value)}</b></div><div class="track"><div class="fill ${i.color || ''}" style="width:${i.value / max * 100}%"></div></div></div>`).join('') || '<p>No records in this period.</p>'}</div>`;
+    }
+    const r1 = marked.filter(r => r.Fraud_Rules.includes('R1')).length;
+    const r2 = marked.filter(r => r.Fraud_Rules.includes('R2')).length;
+    const creationDays = [...new Set(accounts.map(a => a.opened))].sort().map(day => ({ label:day, value:accounts.filter(a => a.opened === day).length }));
+    $('analyticsResults').innerHTML = metrics([['Records',rows.length],['Successful',good.length],['Successful value',money(sum(good))],['Flagged',marked.length,true]]) +
+      `<div class="grid">
+       <section class="panel"><h2>Daily transaction volume</h2>${bars(daily.map(d => ({label:d.label,value:d.count})))}</section>
+       <section class="panel"><h2>Daily transaction value</h2><p class="sub">Successful transactions</p>${bars(daily.map(d => ({label:d.label,value:d.value})),money)}</section>
+       <section class="panel"><h2>Normal vs flagged</h2>${bars([{label:'Normal successful',value:good.length-marked.length},{label:'Flagged',value:marked.length,color:'warn'}])}</section>
+       <section class="panel"><h2>Rule distribution</h2><p class="sub">Records can match both rules.</p>${bars([{label:'Rule 1',value:r1,color:'warn'},{label:'Rule 2',value:r2,color:'amber'}])}</section>
+       <section class="panel"><h2>Transaction status</h2>${bars([{label:'Success',value:good.length},{label:'Failed',value:rows.length-good.length,color:'amber'}])}</section>
+       <section class="panel"><h2>Account creation trends</h2><p class="sub">All demo accounts</p>${bars(creationDays)}</section>
+       <section class="panel"><h2>High-value transactions</h2>${bars(good.filter(r => Number(r.Amount)>10000).map(r => ({label:r.Transaction_ID,value:Number(r.Amount)})),money)}</section>
+      </div>`;
+  }
+  $('aFrom').onchange = draw; $('aTo').onchange = draw;
+  $('aReset').onclick = () => { $('aFrom').value = ''; $('aTo').value = ''; draw(); }; draw();
+}
 function createAccount() {
   $('view').innerHTML = intro('BANKER WORKSPACE','Create account','Enter fictional customer details to add a record to the demo directory.') +
     `<section class="panel">
-      <p class="sub">Demo records last until the page is refreshed. Do not enter real personal information.</p>
+      <p class="sub">Demo records are kept in this browser tab’s session when storage is available. Do not enter real personal information.</p>
       <form id="accountForm">
         <h2>Personal information</h2>
         <div class="formgrid">
@@ -118,27 +182,46 @@ function createAccount() {
       opened:new Date().toISOString().slice(0,10)
     };
     accounts.push(account);
+    addedAccounts.push(account);
+    const saved = saveSession();
     e.currentTarget.reset();
-    $('formMessage').textContent = 'Demo account created. Account ' + account.number + ' · ' + account.upi;
+    $('formMessage').textContent = 'Demo account created. Account ' + account.number + ' · ' + account.upi + (saved ? '' : ' (page memory only)');
     $('notice').textContent = 'Customer added to the demo directory.';
   });
 }
 function detail(id) {
   const r = transactions.find(t => t.Transaction_ID === id); if (!r) return;
   const dialog = document.createElement('dialog');
-  dialog.innerHTML = `<h2>Transaction ${r.Transaction_ID}</h2><p>${r.Sender_Name} → ${r.Receiver_Name}</p><p><b>${money(Number(r.Amount))}</b> · ${r.Transaction_Date} ${r.Transaction_Time}</p><p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Demo review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
+  dialog.innerHTML = `<h2>Transaction ${r.Transaction_ID}</h2><p><b>${money(Number(r.Amount))}</b> · ${r.Transaction_Date} ${r.Transaction_Time}</p>
+    <div class="detailgrid"><div><small>Sender</small><b>${r.Sender_Name}</b>${r.Sender_UPI_ID}</div><div><small>Recipient</small><b>${r.Receiver_Name}</b>${r.Receiver_UPI_ID}</div></div>
+    <p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Demo review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
   document.body.append(dialog);
   dialog.querySelector('#remarks').value = notes.get(id) || '';
-  dialog.querySelector('#saveNote').onclick = () => { notes.set(id,dialog.querySelector('#remarks').value); dialog.close(); $('notice').textContent = 'Review note saved for this browser session.'; };
+  dialog.querySelector('#saveNote').onclick = () => { notes.set(id,dialog.querySelector('#remarks').value); saveSession(); dialog.close(); $('notice').textContent = 'Review note saved for this browser session.'; };
   dialog.querySelector('#closeDetail').onclick = () => dialog.close();
   dialog.addEventListener('close',() => dialog.remove(),{once:true}); dialog.showModal();
 }
-document.addEventListener('click',e => { const button = e.target.closest('[data-detail]'); if (button) detail(button.dataset.detail); });
+function accountDetail(id) {
+  const a = accounts.find(x => x.id === id); if (!a) return;
+  const dialog = document.createElement('dialog');
+  const fields = [['Customer ID',a.id],['Account number',a.number],['UPI identifier',a.upi],['Type',a.type],
+    ['Status',a.status],['Opened',a.opened],['Demo balance',money(a.balance)],['Email',a.email || 'Not provided'],
+    ['Mobile',a.mobile || 'Not provided'],['Nominee',a.nominee || 'Not provided']];
+  dialog.innerHTML = `<h2>${displayText(a.name)}</h2><div class="detailgrid">${fields.map(([k,v]) => `<div><small>${k}</small><b>${displayText(v)}</b></div>`).join('')}</div><div class="toolbar"><button>Close</button></div>`;
+  document.body.append(dialog);
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.addEventListener('close',() => dialog.remove(),{once:true}); dialog.showModal();
+}
+document.addEventListener('click',e => {
+  const button = e.target.closest('[data-detail]'), account = e.target.closest('[data-account]');
+  if (button) detail(button.dataset.detail);
+  if (account) accountDetail(account.dataset.account);
+});
 function navigate() {
   const hash = location.hash.slice(1);
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'create') createAccount(); else directory();
+  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();

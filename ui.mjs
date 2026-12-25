@@ -1,4 +1,5 @@
 import { analyzeCsv, toCsv } from './core.mjs';
+import { download, downloadCsv } from './downloads.mjs';
 
 const $ = id => document.getElementById(id);
 let source = null, result = null, visible = [];
@@ -84,8 +85,15 @@ $('filter').addEventListener('change', render);
 $('search').addEventListener('input', render);
 $('export').addEventListener('click', () => {
   if (!result) return;
-  const blob = new Blob([toCsv(visible, [...result.headers, 'Fraud_Rules', 'Photograph_Status'])], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = 'transaction-results.csv'; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCsv('transaction-results.csv', visible, [...result.headers, 'Fraud_Rules', 'Photograph_Status']);
 });
+for (const [id, name, select] of [
+  ['exportFlagged','flagged.csv', rows => rows.filter(r => r.Fraud_Rules)],
+  ['exportNormal','normal.csv', rows => rows.filter(r => successful(r) && !r.Fraud_Rules)],
+  ['exportFull','full.csv', rows => rows]
+]) $(id).onclick = () => {
+  if (result) downloadCsv(name, select(result.records), [...result.headers, 'Fraud_Rules', 'Photograph_Status']);
+};
+$('exportReport').onclick = () => {
+  if (result) download('analysis-report.json', JSON.stringify(result, null, 2), 'application/json');
+};

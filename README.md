@@ -1,12 +1,16 @@
 # Trustbank demonstration workspace
 
-A static financial analytics workspace using fictional data. The root page includes an overview, customer account directory, transaction history, flagged activity and a customer summary selector. CSV analysis is available at csv.html. Review notes last only for the current page session.
+A static financial analytics workspace using fictional data. The landing page links to the banker and customer workspaces. Banker views include an overview, account entry and directory, transaction history, flagged activity, analytics and CSV analysis. The customer view provides a fictional account summary and activity selector. Demo account entries and review notes are stored in browser session storage when available.
 
-This project does not include authentication, payment execution, persistent accounts, document storage or a banking backend. It is not a production banking application.
+This project does not include authentication, payment execution, server-persistent accounts, document storage or a banking backend. It is not a production banking application. Use fictional data only.
 
 ## Vercel
 
-Choose the Other framework preset, leave the build command empty and serve the project root as the output directory. Include index.html, workspace.css, workspace.mjs, demo-data.mjs, core.mjs, csv.html, styles.css, ui.mjs and sample.csv in the repository. Redeploy after committing changes.
+The included vercel.json builds static assets into dist. Import the repository into Vercel with the project root selected and the Other framework preset. The build command is npm run build and the output directory is dist. Redeploy after committing changes.
+
+## Local preview
+
+With Node.js 20 or later, run npm start and open http://localhost:3000. Run npm run build to create the deployable static files.
 
 ## Offline CLI
 

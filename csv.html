@@ -9,7 +9,7 @@
 <body>
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true">T</span><div><strong>TRUSTBANK</strong><small>SMART BANKING · INTELLIGENCE</small></div></div>
-    <a class="badge" href="./index.html#overview">← Banking workspace</a>
+    <a class="badge" href="./workspace.html#overview">← Banking workspace</a>
   </header>
   <main>
     <section class="intro">
@@ -43,6 +43,10 @@
           <label>Show <select id="filter"><option value="all">All records</option><option value="flagged">Flagged</option><option value="normal">Normal</option><option value="failed">Unsuccessful</option></select></label>
           <label>Search <input id="search" placeholder="Transaction or account"></label>
           <button id="export" class="secondary">Export displayed CSV ↓</button>
+          <button id="exportFlagged" class="secondary">Flagged CSV ↓</button>
+          <button id="exportNormal" class="secondary">Normal CSV ↓</button>
+          <button id="exportFull" class="secondary">Full CSV ↓</button>
+          <button id="exportReport" class="secondary">Analysis report ↓</button>
         </div>
         <div class="tablewrap"><table><thead><tr><th>Transaction</th><th>Sender account</th><th>Recipient UPI</th><th>Amount</th><th>Date / time</th><th>Status</th><th>Rules</th></tr></thead><tbody id="rows"></tbody></table></div>
         <p id="count"></p>

@@ -3,34 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trustbank | Banking workspace</title>
-  <link rel="stylesheet" href="./workspace.css">
+  <title>Trustbank | Smart Banking &amp; Fraud Intelligence</title>
+  <link rel="stylesheet" href="./landing.css">
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="brand"><span class="logo">T</span><div><b>TRUSTBANK</b><small>SMART BANKING</small></div></div>
-      <div class="navlabel">BANKER WORKSPACE</div>
-      <nav aria-label="Banker workspace">
-        <a href="#overview" data-page="overview">◫ <span>Overview</span></a>
-        <a href="#accounts" data-page="accounts">▤ <span>Customer accounts</span></a>
-        <a href="#create" data-page="create">＋ <span>Create account</span></a>
-        <a href="#transactions" data-page="transactions">⇄ <span>Transaction history</span></a>
-        <a href="#flags" data-page="flags">⚑ <span>Flagged activity</span></a>
-        <a href="./csv.html">▧ <span>CSV analysis</span></a>
-      </nav>
-      <div class="navlabel">CUSTOMER WORKSPACE</div>
-      <nav aria-label="Customer workspace"><a href="#customer" data-page="customer">◉ <span>Customer dashboard</span></a></nav>
-      <div class="sidefoot">Demonstration workspace<br><small>Fictional data · No live banking</small></div>
-    </aside>
-    <main>
-      <header class="header"><span>Banking intelligence / <b id="crumb">Overview</b></span><span class="demo">Demo environment</span></header>
-      <div class="content">
-        <section id="view"></section>
-        <p id="notice" role="status"></p>
+  <header class="mast">
+    <a class="brand" href="./index.html"><span class="emblem" aria-hidden="true">T</span><span><b>TRUSTBANK</b><small>SMART BANKING</small></span></a>
+    <span class="edition"><i></i> Demonstration platform</span>
+  </header>
+  <main>
+    <section class="hero-landing">
+      <div class="pitch">
+        <div class="eyebrow">SMART BANKING &amp; FRAUD INTELLIGENCE</div>
+        <h1>Banking insights.<br><span>Connected.</span></h1>
+        <p>Explore a modern banking workspace for account management, transaction intelligence and customer activity.</p>
+        <a class="jump" href="#workspaces">Explore workspaces <span>↓</span></a>
       </div>
-    </main>
-  </div>
-  <script type="module" src="./workspace.mjs"></script>
+      <div class="illustration" aria-hidden="true">
+        <div class="mock">
+          <div class="mockhead"><span>◫ &nbsp; Intelligence overview</span><b>● Live demo</b></div>
+          <div class="mockvalue">Transaction activity <strong>Overview</strong></div>
+          <svg viewBox="0 0 360 130" role="presentation">
+            <path d="M0 25H360 M0 60H360 M0 95H360" stroke="#dce7f6" fill="none"/>
+            <path d="M0 106 L40 91 L72 98 L105 66 L140 76 L180 47 L215 61 L255 27 L290 38 L325 18 L360 25 L360 130 L0 130Z" fill="#dbeafe"/>
+            <path d="M0 106 L40 91 L72 98 L105 66 L140 76 L180 47 L215 61 L255 27 L290 38 L325 18 L360 25" stroke="#2563eb" stroke-width="4" stroke-linejoin="round" fill="none"/>
+          </svg>
+          <div class="mockfoot"><span>◉ &nbsp; Activity</span><span>▥ &nbsp; Analytics</span><span>⚑ &nbsp; Reviews</span></div>
+        </div>
+      </div>
+    </section>
+    <section id="workspaces" class="workspaces">
+      <div class="eyebrow blue">CHOOSE A WORKSPACE</div>
+      <h2>Explore Trustbank</h2>
+      <p class="subtitle">Select a workspace to view its demonstration features.</p>
+      <div class="cards">
+        <article class="portal">
+          <div class="icon" aria-hidden="true">▤</div>
+          <div class="eyebrow blue">BANKER WORKSPACE</div>
+          <h3>Banking intelligence</h3>
+          <p>Manage fictional account records, review flagged transactions, analyse CSV files and explore banking statistics.</p>
+          <a class="primary-link" href="./workspace.html#overview">Open banker workspace <span>→</span></a>
+        </article>
+        <article class="portal">
+          <div class="icon alt" aria-hidden="true">◉</div>
+          <div class="eyebrow blue">CUSTOMER WORKSPACE</div>
+          <h3>Customer dashboard</h3>
+          <p>Explore a fictional customer’s account summary, demo balance, money sent and received, and transaction history.</p>
+          <a class="secondary-link" href="./workspace.html#customer">Open customer workspace <span>→</span></a>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer>TRUSTBANK <span>·</span> Fictional financial analytics demonstration</footer>
 </body>
 </html>

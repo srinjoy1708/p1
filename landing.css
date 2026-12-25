@@ -1,0 +1,25 @@
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#142a52;background:#f4f7fc}
+*{box-sizing:border-box}body{margin:0}a{text-decoration:none}
+.mast{background:#0b1739;color:white;display:flex;align-items:center;justify-content:space-between;padding:18px max(6vw,22px);border-bottom:2px solid #2563eb;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;color:white;letter-spacing:.12em}.emblem{height:44px;width:44px;background:linear-gradient(140deg,#60a5fa,#2563eb);display:grid;place-items:center;border-radius:13px;font-size:27px;font-weight:800}
+.brand b,.brand small{display:block}.brand small{font-size:9px;letter-spacing:.18em;color:#b8cbed;margin-top:3px}
+.edition{font-size:12px;border:1px solid #4b6085;border-radius:24px;padding:8px 12px;white-space:nowrap}.edition i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#63d9a2;margin-right:5px}
+main{max-width:1400px;margin:auto;padding:28px max(4vw,18px)}
+.hero-landing{background:linear-gradient(115deg,#0b1739,#173c78);border-radius:24px;padding:clamp(28px,5vw,70px);display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:28px;color:white;overflow:hidden;position:relative}
+.hero-landing:after{content:"";position:absolute;right:-80px;top:-160px;width:360px;height:360px;border:45px solid #ffffff08;border-radius:50%;pointer-events:none}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.15em;color:#9ac3ff}.blue{color:#2563eb}
+h1{font-size:clamp(42px,5.5vw,80px);line-height:1.02;letter-spacing:-.065em;margin:18px 0}h1 span{color:#8cbaff}
+.pitch p{font-size:clamp(15px,1.5vw,20px);line-height:1.6;color:#d0def4;max-width:560px}
+.jump,.primary-link,.secondary-link{display:inline-flex;gap:18px;align-items:center;justify-content:space-between;border-radius:10px;font-weight:650}
+.jump{margin-top:10px;background:#2563eb;color:white;padding:13px 18px}.jump:hover,.primary-link:hover{background:#1d4ed8}
+.illustration{position:relative;z-index:1}.mock{background:#f8fbff;border:1px solid #b8d1f3;box-shadow:0 20px 55px #07132966;border-radius:18px;color:#142a52;padding:20px;transform:rotate(2deg)}
+.mockhead,.mockfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:650}.mockhead b{font-size:10px;color:#14734d;background:#d9f7e8;border-radius:20px;padding:5px 8px}
+.mockvalue{margin:22px 0 8px;color:#61718a;font-size:12px}.mockvalue strong{display:block;color:#0b1739;font-size:25px}.mock svg{display:block;width:100%}.mockfoot{border-top:1px solid #dce7f6;padding-top:12px;color:#526783}
+.workspaces{padding:38px 0 10px;scroll-margin-top:16px}h2{font-size:clamp(28px,3vw,40px);letter-spacing:-.045em;margin:6px 0;color:#0b1739}.subtitle{margin:5px 0 20px;color:#526783}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}.portal{border:1px solid #d8e3f1;background:white;border-radius:18px;padding:24px;box-shadow:0 5px 20px #142a5209;display:flex;flex-direction:column;align-items:flex-start}
+.icon{height:46px;width:46px;display:grid;place-items:center;border-radius:13px;background:#dbeafe;color:#1d4ed8;font-size:25px;margin-bottom:17px}.icon.alt{background:#e0e7ff;color:#4338ca}
+h3{font-size:24px;letter-spacing:-.035em;color:#0b1739;margin:7px 0}.portal p{line-height:1.6;color:#526783;margin:3px 0 20px}.primary-link,.secondary-link{padding:12px 16px;margin-top:auto;font-size:14px}
+.primary-link{background:#2563eb;color:white}.secondary-link{color:#2455a6;border:1px solid #bdd0eb}.secondary-link:hover{background:#edf4ff}
+footer{padding:14px max(6vw,22px) 24px;color:#61718a;font-size:12px}footer span{padding:0 5px}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+@media(max-width:760px){.hero-landing,.cards{grid-template-columns:1fr}.illustration{max-width:440px}.mast{padding:14px}.edition{font-size:10px}.hero-landing{border-radius:17px}.mock{transform:none}}
