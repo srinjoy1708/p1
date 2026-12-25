@@ -1,5 +1,11 @@
 # Trustbank transaction analysis
 
+## Browser interface and Vercel
+
+The root index.html provides a responsive, static CSV analysis interface. The browser runs the same core rules as the CLI. Files are processed locally in the browser and are not uploaded to a server.
+
+For local preview, serve this directory with any static HTTP server. For Vercel, deploy this directory as a static project with the Other framework preset, no build command and the project root as the output directory. Ensure index.html, styles.css, ui.mjs, core.mjs and sample.csv are included in the deployed repository. Redeploy after committing these files.
+
 This standalone offline module analyses fictional transaction CSV files. It does not connect to a bank or process payments. It is a partial deliverable and does not include the requested banking portals, authentication, database, camera or deployment integration.
 
 ## Run
