@@ -1,0 +1,102 @@
+{
+  "stats": {
+    "total": 5,
+    "successful": 4,
+    "flagged": 3,
+    "normalSuccessful": 1,
+    "suspiciousValue": 25001,
+    "rule1": 1,
+    "rule2Pairs": 1,
+    "both": 0
+  },
+  "headers": [
+    "Transaction_ID",
+    "Sender_Name",
+    "Sender_Account_Number",
+    "Sender_UPI_ID",
+    "Receiver_Name",
+    "Receiver_Account_Number",
+    "Receiver_UPI_ID",
+    "Amount",
+    "Transaction_Date",
+    "Transaction_Time",
+    "Transaction_Status"
+  ],
+  "records": [
+    {
+      "Transaction_ID": "TX001",
+      "Sender_Name": "Asha Demo",
+      "Sender_Account_Number": "100001",
+      "Sender_UPI_ID": "asha@demo",
+      "Receiver_Name": "Ravi Demo",
+      "Receiver_Account_Number": "200001",
+      "Receiver_UPI_ID": "ravi@demo",
+      "Amount": "8000",
+      "Transaction_Date": "2026-12-25",
+      "Transaction_Time": "10:00:00",
+      "Transaction_Status": "Success",
+      "Fraud_Rules": "R2",
+      "Photograph_Status": "Not Available"
+    },
+    {
+      "Transaction_ID": "TX002",
+      "Sender_Name": "Asha Demo",
+      "Sender_Account_Number": "100001",
+      "Sender_UPI_ID": "asha@demo",
+      "Receiver_Name": "Ravi Demo",
+      "Receiver_Account_Number": "200001",
+      "Receiver_UPI_ID": "ravi@demo",
+      "Amount": "7000",
+      "Transaction_Date": "2026-12-25",
+      "Transaction_Time": "10:03:00",
+      "Transaction_Status": "Success",
+      "Fraud_Rules": "R2",
+      "Photograph_Status": "Not Available"
+    },
+    {
+      "Transaction_ID": "TX003",
+      "Sender_Name": "Neel Demo",
+      "Sender_Account_Number": "100002",
+      "Sender_UPI_ID": "neel@demo",
+      "Receiver_Name": "Mira Demo",
+      "Receiver_Account_Number": "200002",
+      "Receiver_UPI_ID": "mira@demo",
+      "Amount": "10001",
+      "Transaction_Date": "2026-12-25",
+      "Transaction_Time": "11:00:00",
+      "Transaction_Status": "Success",
+      "Fraud_Rules": "R1",
+      "Photograph_Status": "Not Available"
+    },
+    {
+      "Transaction_ID": "TX004",
+      "Sender_Name": "Meera Demo",
+      "Sender_Account_Number": "100003",
+      "Sender_UPI_ID": "meera@demo",
+      "Receiver_Name": "Dev Demo",
+      "Receiver_Account_Number": "200003",
+      "Receiver_UPI_ID": "dev@demo",
+      "Amount": "10000",
+      "Transaction_Date": "2026-12-25",
+      "Transaction_Time": "12:00:00",
+      "Transaction_Status": "Success",
+      "Fraud_Rules": "",
+      "Photograph_Status": "Not Available"
+    },
+    {
+      "Transaction_ID": "TX005",
+      "Sender_Name": "Neel Demo",
+      "Sender_Account_Number": "100002",
+      "Sender_UPI_ID": "neel@demo",
+      "Receiver_Name": "Mira Demo",
+      "Receiver_Account_Number": "200002",
+      "Receiver_UPI_ID": "mira@demo",
+      "Amount": "15000",
+      "Transaction_Date": "2026-12-25",
+      "Transaction_Time": "12:30:00",
+      "Transaction_Status": "Failed",
+      "Fraud_Rules": "",
+      "Photograph_Status": "Not Available"
+    }
+  ]
+}
