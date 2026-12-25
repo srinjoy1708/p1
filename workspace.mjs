@@ -134,7 +134,7 @@ function customer() {
   const a = accounts.find(x => x.id === selected) || accounts[0];
   if (!a) {
     $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','No customer accounts have been created yet.') +
-      '<section class="panel"><a class="action" href="#create">Create an account →</a></section>';
+      '<section class="panel"><p>Ask your bank to create an account.</p></section>';
     return;
   }
   const sent = transactions.filter(r => successful(r) && r.Sender_Account_Number === a.number);
@@ -164,7 +164,7 @@ function customerTransactions() {
   const a = accounts.find(x => x.id === selected) || accounts[0];
   $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer transactions','View the selected account’s sent and received transactions.');
   if (!a) {
-    $('view').innerHTML += '<section class="panel"><p>No customer accounts have been created yet.</p><a class="action" href="#create">Create an account →</a></section>';
+    $('view').innerHTML += '<section class="panel"><p>No customer accounts have been created yet. Ask your bank to create an account.</p></section>';
     return;
   }
   selected = a.id;
@@ -368,7 +368,10 @@ function navigate() {
   camera?.dispose(); camera = null;
   simulator?.dispose(); simulator = null;
   const hash = location.hash.slice(1);
-  page = Object.hasOwn(titles,hash) ? hash : 'overview';
+  const customerWorkspace = document.body.dataset.workspace === 'customer';
+  const pages = customerWorkspace ? ['customer','send','customer-transactions'] :
+    ['overview','accounts','created','create','transactions','flags','analytics'];
+  page = pages.includes(hash) ? hash : pages[0];
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected,previewSimulation); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();

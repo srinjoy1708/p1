@@ -1,6 +1,6 @@
 import { mkdir, copyFile, unlink } from 'node:fs/promises';
 const files = [
-  'index.html','landing.css','workspace.html','workspace.css','workspace.mjs',
+  'index.html','landing.css','workspace.html','customer.html','workspace.css','workspace.mjs',
   'records.mjs','core.mjs','downloads.mjs','profile-camera.mjs','transaction-photos.mjs','payment-simulator.mjs','qr-reader.mjs','simulation-records.mjs','csv.html','styles.css','ui.mjs','transactions-template.csv'
 ];
 await mkdir('dist', { recursive:true });
