@@ -41,6 +41,9 @@ button:disabled{opacity:.45;cursor:default}
 .camera-preview[hidden],.camera-preview [hidden],.camera-actions [hidden]{display:none}
 .profile-photo{margin:16px 0}.profile-photo img{display:block;width:140px;max-height:170px;object-fit:contain;border-radius:10px;background:#eef3fa}
 .profile-photo figcaption{font-size:12px;color:#61718a;margin-top:6px}
+.transaction-profile{display:inline-flex;vertical-align:top;flex-direction:column;align-items:center;gap:5px;width:92px;margin:0 5px 0 0;text-align:center;white-space:normal}
+.transaction-profile img{width:76px;height:76px;object-fit:cover;border:1px solid #d3cbb9;border-radius:3px;background:#f0ede5}
+.transaction-profile figcaption,.transaction-profile small{font-size:11px;line-height:1.35;color:#59645d}.transaction-profile.missing{justify-content:center;min-height:76px;color:#858a82}.transaction-profile.missing span{font-size:23px}
 
 /* Heritage banking finish */
 :root{font-family:Inter,"Segoe UI",sans-serif;color:#29312e;background:#f5f2eb}

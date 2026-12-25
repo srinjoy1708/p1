@@ -74,12 +74,21 @@ function chart() {
     ${points.map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="4" fill="#2563eb"><title>${days[i]} · ${counts[i]} transactions</title></circle><text x="${x}" y="153" text-anchor="middle" font-size="10" fill="#61718a">${days[i].slice(5)}</text>`).join('')}
   </svg>`;
 }
-function table(rows, mode = 'transactions') {
+function transactionAccountPhoto(r, side) {
+  const account = side === 'sender'
+    ? accounts.find(a => (r.Sender_Account_Number && a.number === String(r.Sender_Account_Number)) || (r.Sender_UPI_ID && a.upi === r.Sender_UPI_ID) || (r.Sender_Name && a.name === r.Sender_Name))
+    : accounts.find(a => (r.Receiver_UPI_ID && a.upi === r.Receiver_UPI_ID) || (r.Receiver_Name && a.name === r.Receiver_Name));
+  return account && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(account.photo || '') ? account : null;
+}
+function table(rows, mode = 'transactions', showAccountPhotos = false) {
   const isAccount = mode === 'accounts';
-  const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status',''] : ['Transaction','Sender','Recipient','Amount','Date','Status','Rules',''];
+  const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status',''] : ['Transaction','Sender','Recipient',...(showAccountPhotos ? ['Profile photos'] : []),'Amount','Date','Status','Rules',''];
   const body = rows.map(r => {
     if (isAccount) return `<tr><td>${displayText(r.name)}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td><td><button data-account="${r.id}">Details</button></td></tr>`;
-    return `<tr><td>${displayText(r.Transaction_ID)}</td><td>${displayText(r.Sender_Name)}</td><td>${displayText(r.Receiver_Name)}</td><td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
+    const photos = showAccountPhotos ? `<td>${[['Sender',transactionAccountPhoto(r,'sender')],['Recipient',transactionAccountPhoto(r,'recipient')]].map(([label,a]) => a
+      ? `<figure class="transaction-profile"><img src="${a.photo}" alt="${label} profile photo for ${displayText(a.name)}"><figcaption>${label}<br>${displayText(a.name)}</figcaption></figure>`
+      : `<div class="transaction-profile missing"><span aria-hidden="true">—</span><small>${label}<br>No photo</small></div>`).join('')}</td>` : '';
+    return `<tr><td>${displayText(r.Transaction_ID)}</td><td>${displayText(r.Sender_Name)}</td><td>${displayText(r.Receiver_Name)}</td>${photos}<td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${headers.length}">No matching records.</td></tr>`}</tbody></table></div>`;
 }
@@ -98,7 +107,7 @@ function overview() {
 function directory() {
   const isAccount = page === 'accounts' || page === 'created', isFlag = page === 'flags';
   const data = isAccount ? accounts : isFlag ? flagged : transactions;
-  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],page === 'created' ? 'View the accounts created in this browser session and open their full details.' : isAccount ? 'Browse the customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : 'Browse the complete workspace transaction ledger.') +
+  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],page === 'created' ? 'View the accounts created in this browser session and open their full details.' : isAccount ? 'Browse the customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : page === 'transactions' ? 'Browse the complete ledger and compare available sender and recipient account photos.' : 'Browse the complete workspace transaction ledger.') +
     `<section class="panel"><div class="toolbar"><input id="query" placeholder="Search records" aria-label="Search records"><select id="filter" aria-label="Filter records"><option value="">All records</option>${(isAccount ? ['Active','Inactive','Frozen'] : isFlag ? ['R1','R2'] : ['Success','Failed']).map(s => `<option>${s}</option>`).join('')}</select>
     ${isAccount ? '<a class="action" href="#create">＋ Create account</a>' : '<label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="sort" aria-label="Sort by date"><option value="new">Newest first</option><option value="old">Oldest first</option></select>'}
     <button id="exportList">Export filtered CSV ↓</button></div><div id="list"></div>
@@ -114,7 +123,7 @@ function directory() {
     current = Math.min(current, Math.max(0, Math.ceil(filtered.length / size) - 1));
     $('list').innerHTML = !filtered.length && isAccount
       ? '<p>No accounts found. <a class="action" href="#create">Create an account</a></p>'
-      : table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions');
+      : table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions',page === 'transactions');
     $('listcount').textContent = filtered.length ? `Page ${current + 1} of ${Math.ceil(filtered.length / size)} · ${filtered.length} records` : '0 records';
     $('prev').disabled = current === 0; $('next').disabled = (current + 1) * size >= filtered.length;
   }
