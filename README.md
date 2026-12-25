@@ -6,6 +6,8 @@ Account entries and review notes use browser session storage when available. Pho
 
 The workspace does not include authentication, payment execution, server-persistent accounts or a banking backend.
 
+The Customer Workspace includes a Send Money Simulator. Create two active accounts first, then choose a recipient by mobile, account number, UPI identifier or QR link. Camera decoding requires a supported browser and HTTPS or localhost. A pasted UPI link is available as a fallback. Confirmed simulations appear in transaction history and financial rule analysis, with a downloadable text receipt. No funds move and balances do not change. Simulation records remain in browser session storage when available.
+
 ## Vercel
 
 The included vercel.json builds static assets into dist. Select the project root and Other framework preset. The build command is npm run build and the output directory is dist. Redeploy after committing changes.

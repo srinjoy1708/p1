@@ -1,6 +1,8 @@
 import { accounts, transactions } from './records.mjs';
 import { downloadCsv } from './downloads.mjs';
 import { mountProfileCamera } from './profile-camera.mjs';
+import { mountPaymentSimulator } from './payment-simulator.mjs';
+import { makeSimulation, classifySimulations } from './simulation-records.mjs';
 const $ = id => document.getElementById(id);
 const displayText = value => {
   const element = document.createElement('span');
@@ -8,11 +10,12 @@ const displayText = value => {
   return element.innerHTML;
 };
 const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:2 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard', 'customer-transactions':'Customer transactions' };
+const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard', send:'Send money', 'customer-transactions':'Customer transactions' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
 let camera = null;
+let simulator = null, simulations = [];
 let addedAccounts = [];
 try {
   addedAccounts = JSON.parse(sessionStorage.getItem('trustbank-demo-accounts') || '[]');
@@ -25,6 +28,21 @@ try {
   else addedAccounts = [];
   for (const [id,note] of JSON.parse(sessionStorage.getItem('trustbank-demo-notes') || '[]')) notes.set(id,note);
 } catch { addedAccounts = []; }
+try {
+  simulations = JSON.parse(sessionStorage.getItem('trustbank-simulations') || '[]');
+  if (!Array.isArray(simulations)) simulations = [];
+  transactions.push(...classifySimulations(simulations));
+  flagged.push(...transactions.filter(r => r.Fraud_Rules));
+} catch { simulations = []; }
+function recordSimulation(from,to,amount,description) {
+  const record = makeSimulation(from,to,amount,description);
+  const next = [...simulations,record], classified = classifySimulations(next);
+  simulations = next;
+  transactions.splice(0,transactions.length,...classified);
+  flagged.splice(0,flagged.length,...classified.filter(r => r.Fraud_Rules));
+  try { sessionStorage.setItem('trustbank-simulations',JSON.stringify(simulations)); } catch { /* Current page retains the records. */ }
+  return classified.find(r => r.Transaction_ID === record.Transaction_ID);
+}
 function saveSession() {
   try {
     sessionStorage.setItem('trustbank-demo-accounts',JSON.stringify(addedAccounts));
@@ -55,7 +73,7 @@ function table(rows, mode = 'transactions') {
   const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status',''] : ['Transaction','Sender','Recipient','Amount','Date','Status','Rules',''];
   const body = rows.map(r => {
     if (isAccount) return `<tr><td>${displayText(r.name)}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td><td><button data-account="${r.id}">Details</button></td></tr>`;
-    return `<tr><td>${r.Transaction_ID}</td><td>${r.Sender_Name}</td><td>${r.Receiver_Name}</td><td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
+    return `<tr><td>${displayText(r.Transaction_ID)}</td><td>${displayText(r.Sender_Name)}</td><td>${displayText(r.Receiver_Name)}</td><td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${headers.length}">No matching records.</td></tr>`}</tbody></table></div>`;
 }
@@ -121,7 +139,8 @@ function customer() {
     `<div class="toolbar"><label for="customerSelect">Customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
     <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${displayText(a.name)}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
     metrics([['Balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
-    `<section class="panel"><h2>Account activity</h2>${customerTable(activity,a)}
+    `<div class="toolbar"><a class="action" href="#send">Send money simulator →</a></div>
+      <section class="panel"><h2>Account activity</h2>${customerTable(activity,a)}
       <p><a class="action" href="#customer-transactions">View customer transactions →</a></p></section>`;
   $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
 }
@@ -260,7 +279,7 @@ function detail(id) {
   const r = transactions.find(t => t.Transaction_ID === id); if (!r) return;
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<h2>Transaction ${r.Transaction_ID}</h2><p><b>${money(Number(r.Amount))}</b> · ${r.Transaction_Date} ${r.Transaction_Time}</p>
-    <div class="detailgrid"><div><small>Sender</small><b>${r.Sender_Name}</b>${r.Sender_UPI_ID}</div><div><small>Recipient</small><b>${r.Receiver_Name}</b>${r.Receiver_UPI_ID}</div></div>
+    <div class="detailgrid"><div><small>Sender</small><b>${displayText(r.Sender_Name)}</b>${displayText(r.Sender_UPI_ID)}</div><div><small>Recipient</small><b>${displayText(r.Receiver_Name)}</b>${displayText(r.Receiver_UPI_ID)}</div></div>
     <p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
   document.body.append(dialog);
   dialog.querySelector('#remarks').value = notes.get(id) || '';
@@ -293,11 +312,12 @@ document.addEventListener('click',e => {
 });
 function navigate() {
   camera?.dispose(); camera = null;
+  simulator?.dispose(); simulator = null;
   const hash = location.hash.slice(1);
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
+  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'send') simulator = mountPaymentSimulator($('view'),accounts,recordSimulation,selected); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
-window.addEventListener('pagehide',() => camera?.dispose());
+window.addEventListener('pagehide',() => { camera?.dispose(); simulator?.dispose(); });
