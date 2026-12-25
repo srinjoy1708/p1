@@ -18,7 +18,7 @@
       <p>Review transaction patterns, identify threshold matches and export an analysis report.</p>
     </section>
     <section class="panel upload">
-      <div class="sectionhead"><div><div class="eyebrow">01 / DATA SOURCE</div><h2>Analyse a CSV file</h2></div><a href="./sample.csv" download>Download template ↓</a></div>
+      <div class="sectionhead"><div><div class="eyebrow">01 / DATA SOURCE</div><h2>Analyse a CSV file</h2></div><a href="./transactions-template.csv" download>Download template ↓</a></div>
       <div id="drop" class="drop">
         <span class="fileicon" aria-hidden="true">↥</span>
         <strong>Drop a CSV file here</strong>
@@ -30,7 +30,6 @@
         <label>High-value threshold (₹)<input id="high" type="number" min="0.01" step="0.01" value="10000"></label>
         <label>Pair threshold (₹)<input id="pair" type="number" min="0.01" step="0.01" value="14000"></label>
         <label>Window (minutes)<input id="minutes" type="number" min="0.01" step="0.01" value="5"></label>
-        <button id="demo" class="secondary">Load sample data</button>
       </div>
       <p id="message" role="status" aria-live="polite">Files are analysed in your browser.</p>
     </section>
@@ -52,7 +51,7 @@
         <p id="count"></p>
       </section>
     </section>
-    <footer>Trustbank · Demonstration analytics · No live payments</footer>
+    <footer>Trustbank · Transaction analytics · No live payments</footer>
   </main>
   <script type="module" src="./ui.mjs"></script>
 </body>

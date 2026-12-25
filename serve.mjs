@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const files = new Set(['index.html','landing.css','workspace.html','workspace.css','workspace.mjs',
-  'demo-data.mjs','core.mjs','downloads.mjs','camera-demo.mjs','csv.html','styles.css','ui.mjs','sample.csv']);
+  'records.mjs','core.mjs','downloads.mjs','profile-camera.mjs','csv.html','styles.css','ui.mjs','transactions-template.csv']);
 const types = { html:'text/html', css:'text/css', mjs:'text/javascript', csv:'text/csv' };
 createServer(async (req,res) => {
   const path = new URL(req.url, 'http://localhost').pathname;

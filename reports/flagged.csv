@@ -1,4 +1,0 @@
-"Transaction_ID","Sender_Name","Sender_Account_Number","Sender_UPI_ID","Receiver_Name","Receiver_Account_Number","Receiver_UPI_ID","Amount","Transaction_Date","Transaction_Time","Transaction_Status","Fraud_Rules","Photograph_Status"
-"TX001","Asha Demo","100001","asha@demo","Ravi Demo","200001","ravi@demo","8000","2026-12-25","10:00:00","Success","R2","Not Available"
-"TX002","Asha Demo","100001","asha@demo","Ravi Demo","200001","ravi@demo","7000","2026-12-25","10:03:00","Success","R2","Not Available"
-"TX003","Neel Demo","100002","neel@demo","Mira Demo","200002","mira@demo","10001","2026-12-25","11:00:00","Success","R1","Not Available"

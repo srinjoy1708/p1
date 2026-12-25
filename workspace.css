@@ -6,7 +6,7 @@
 .navlabel{font-size:10px;letter-spacing:.14em;color:#91a6c8;font-weight:750;padding:14px 10px 7px}
 nav{display:grid;gap:4px}nav a{color:#cbd8ee;text-decoration:none;border-radius:9px;padding:12px 11px;display:flex;align-items:center;gap:12px;font-size:16px}nav a span{font-size:14px;font-weight:550}nav a:hover,nav a.active{background:#1b3261;color:white}nav a.active{box-shadow:inset 3px 0 #60a5fa}
 .sidefoot{margin-top:auto;border-top:1px solid #304266;padding:20px 9px 0;font-size:13px;color:#d4e2fb}.sidefoot small{color:#9fb5da}
-main{flex:1;min-width:0}.header{height:66px;background:white;border-bottom:1px solid #dce5f2;display:flex;align-items:center;justify-content:space-between;padding:0 32px;color:#61718a;font-size:14px;gap:12px}.demo{border:1px solid #c5d7f4;background:#edf4ff;color:#2455a6;border-radius:24px;padding:7px 12px;font-size:12px;white-space:nowrap}
+main{flex:1;min-width:0}.header{height:66px;background:white;border-bottom:1px solid #dce5f2;display:flex;align-items:center;justify-content:space-between;padding:0 32px;color:#61718a;font-size:14px;gap:12px}.workspace-badge{border:1px solid #c5d7f4;background:#edf4ff;color:#2455a6;border-radius:24px;padding:7px 12px;font-size:12px;white-space:nowrap}
 .content{max-width:1450px;margin:auto;padding:30px 32px}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.15em;color:#2563eb}
 h1{font-size:clamp(29px,3.5vw,45px);letter-spacing:-.05em;line-height:1.12;margin:9px 0;color:#0b1739}h2{font-size:21px;letter-spacing:-.03em;color:#0b1739;margin:0 0 12px}p{color:#596b84;line-height:1.6}.lead{margin:0 0 24px}
 .hero{background:linear-gradient(115deg,#0b1739,#173e79);border-radius:18px;padding:26px 28px;color:white;position:relative;overflow:hidden;margin-bottom:20px}.hero:after{content:"";position:absolute;width:210px;height:210px;border:32px solid #ffffff0c;border-radius:50%;right:-25px;top:-75px;pointer-events:none}.hero h2{color:white;margin:4px 0}.hero p{color:#c9daf6;margin:6px 0 0}.hero .eyebrow{color:#90bbff}
@@ -41,3 +41,4 @@ button:disabled{opacity:.45;cursor:default}
 .camera-preview[hidden],.camera-preview [hidden],.camera-actions [hidden]{display:none}
 .profile-photo{margin:16px 0}.profile-photo img{display:block;width:140px;max-height:170px;object-fit:contain;border-radius:10px;background:#eef3fa}
 .profile-photo figcaption{font-size:12px;color:#61718a;margin-top:6px}
+

@@ -1,12 +1,12 @@
-export function mountDemoCamera(root) {
+export function mountProfileCamera(root) {
   let stream = null, photo = null, capturedAt = null, generation = 0, currentMode = 'idle';
   root.innerHTML = `
-    <h2 class="formheading">Demo profile photograph</h2>
-    <p class="sub">Optional. Use a fictional profile image or a consenting participant. The photo stays in this browser tab’s session.</p>
-    <label class="consent"><input type="checkbox" id="photoConsent"> I consent to capturing a demo profile photo.</label>
+    <h2 class="formheading">Profile photograph</h2>
+    <p class="sub">Optional. Capture a photo only with the participant’s consent. The photo stays in this browser tab’s session.</p>
+    <label class="consent"><input type="checkbox" id="photoConsent"> I consent to capturing a profile photo.</label>
     <div class="camera-preview" id="cameraPreview" hidden>
       <video id="cameraVideo" autoplay muted playsinline hidden></video>
-      <img id="cameraImage" alt="Captured demo profile photograph" hidden>
+      <img id="cameraImage" alt="Captured profile photograph" hidden>
     </div>
     <div class="toolbar camera-actions">
       <button type="button" id="cameraStart" disabled>Open camera</button>
@@ -76,7 +76,7 @@ export function mountDemoCamera(root) {
     image.src = photo; stop(); buttons('review');
     el('cameraStatus').textContent = 'Review the photo, then confirm or retake.';
   };
-  el('cameraConfirm').onclick = () => { buttons('confirmed'); el('cameraStatus').textContent = 'Photo confirmed. It will be attached to the demo profile.'; };
+  el('cameraConfirm').onclick = () => { buttons('confirmed'); el('cameraStatus').textContent = 'Photo confirmed. It will be attached to the profile.'; };
   buttons('idle');
   let confirmed = false;
   el('cameraConfirm').addEventListener('click', () => { confirmed = true; });

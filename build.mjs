@@ -1,8 +1,11 @@
-import { mkdir, copyFile } from 'node:fs/promises';
+import { mkdir, copyFile, unlink } from 'node:fs/promises';
 const files = [
   'index.html','landing.css','workspace.html','workspace.css','workspace.mjs',
-  'demo-data.mjs','core.mjs','downloads.mjs','camera-demo.mjs','csv.html','styles.css','ui.mjs','sample.csv'
+  'records.mjs','core.mjs','downloads.mjs','profile-camera.mjs','csv.html','styles.css','ui.mjs','transactions-template.csv'
 ];
 await mkdir('dist', { recursive:true });
+for (const old of ['demo-data.mjs','camera-demo.mjs','sample.csv']) {
+  await unlink('dist/' + old).catch(error => { if (error.code !== 'ENOENT') throw error; });
+}
 await Promise.all(files.map(file => copyFile(file, 'dist/' + file)));
 console.log('Built ' + files.length + ' static assets in dist.');

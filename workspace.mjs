@@ -1,6 +1,6 @@
-import { accounts, transactions } from './demo-data.mjs';
+import { accounts, transactions } from './records.mjs';
 import { downloadCsv } from './downloads.mjs';
-import { mountDemoCamera } from './camera-demo.mjs';
+import { mountProfileCamera } from './profile-camera.mjs';
 const $ = id => document.getElementById(id);
 const displayText = value => {
   const element = document.createElement('span');
@@ -8,7 +8,7 @@ const displayText = value => {
   return element.innerHTML;
 };
 const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:2 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard' };
+const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
@@ -16,7 +16,12 @@ let camera = null;
 let addedAccounts = [];
 try {
   addedAccounts = JSON.parse(sessionStorage.getItem('trustbank-demo-accounts') || '[]');
-  if (Array.isArray(addedAccounts)) accounts.push(...addedAccounts);
+  if (Array.isArray(addedAccounts)) {
+    for (const account of addedAccounts) {
+      if (/^customer\d+@demo$/.test(account.upi || '')) account.upi = account.upi.replace(/@demo$/, '@trustbank');
+    }
+    accounts.push(...addedAccounts);
+  }
   else addedAccounts = [];
   for (const [id,note] of JSON.parse(sessionStorage.getItem('trustbank-demo-notes') || '[]')) notes.set(id,note);
 } catch { addedAccounts = []; }
@@ -27,13 +32,14 @@ function saveSession() {
     return true;
   } catch { return false; }
 }
-let page = 'overview', selected = accounts[0].id;
+let page = 'overview', selected = accounts[0]?.id;
 const intro = (tag, title, description) => `<div class="eyebrow">${tag}</div><h1>${title}</h1><p class="lead">${description}</p>`;
 function metrics(items) {
   return `<div class="metrics">${items.map(([label, value, alert]) => `<div class="card"><span>${label}</span><strong class="${alert ? 'red' : ''}">${value}</strong></div>`).join('')}</div>`;
 }
 function chart() {
   const days = [...new Set(transactions.map(r => r.Transaction_Date))].sort();
+  if (!days.length) return '<p class="muted">No transaction activity yet.</p>';
   const counts = days.map(d => transactions.filter(r => r.Transaction_Date === d).length);
   const max = Math.max(...counts, 1);
   const points = counts.map((n,i) => [36 + i * 408 / Math.max(1, counts.length-1), 132 - n * 104 / max]);
@@ -58,17 +64,17 @@ function overview() {
   const r1 = flagged.filter(r => r.Fraud_Rules.includes('R1')).length;
   const r2 = flagged.filter(r => r.Fraud_Rules.includes('R2')).length;
   $('view').innerHTML = intro('BANKER WORKSPACE','Banking overview','A consolidated view of accounts, transaction activity and flagged patterns.') +
-    `<div class="hero"><div class="eyebrow">TRUSTBANK INTELLIGENCE</div><h2>Transaction monitoring</h2><p>Explore the fictional banking dataset and review recent activity.</p></div>` +
+    `<div class="hero"><div class="eyebrow">TRUSTBANK INTELLIGENCE</div><h2>Transaction monitoring</h2><p>Explore the current workspace and review recent activity.</p></div>` +
     metrics([['Registered customers',accounts.length],['Active accounts',accounts.filter(a => a.status === 'Active').length],['Transactions',transactions.length],['Successful value',money(total)],['Flagged records',flagged.length,true]]) +
     `<div class="grid"><section class="panel"><h2>Daily transaction volume</h2><p class="sub">Records per day · December 2026</p>${chart()}</section>
     <section class="panel"><h2>Rule distribution</h2><p class="sub">A record may match both rules.</p>
     ${[['High value · R1',r1,'warn'],['Consecutive pair · R2',r2,'amber']].map(([label,n,cls]) => `<div class="barrow"><div class="barlabel"><span>${label}</span><b>${n}</b></div><div class="track"><div class="fill ${cls}" style="width:${100*n/Math.max(r1,r2,1)}%"></div></div></div>`).join('')}</section></div>
-    <section class="panel"><h2>Recent transactions</h2><p class="sub">Latest activity in the demonstration ledger</p>${table(transactions.slice(0,6))}<p><a class="action" href="#transactions">View all transactions →</a></p></section>`;
+    <section class="panel"><h2>Recent transactions</h2><p class="sub">Latest activity in the workspace ledger</p>${table(transactions.slice(0,6))}<p><a class="action" href="#transactions">View all transactions →</a></p></section>`;
 }
 function directory() {
-  const isAccount = page === 'accounts', isFlag = page === 'flags';
+  const isAccount = page === 'accounts' || page === 'created', isFlag = page === 'flags';
   const data = isAccount ? accounts : isFlag ? flagged : transactions;
-  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],isAccount ? 'Browse the fictional customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : 'Browse the complete demonstration transaction ledger.') +
+  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],page === 'created' ? 'View the accounts created in this browser session and open their full details.' : isAccount ? 'Browse the customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : 'Browse the complete workspace transaction ledger.') +
     `<section class="panel"><div class="toolbar"><input id="query" placeholder="Search records" aria-label="Search records"><select id="filter" aria-label="Filter records"><option value="">All records</option>${(isAccount ? ['Active','Inactive','Frozen'] : isFlag ? ['R1','R2'] : ['Success','Failed']).map(s => `<option>${s}</option>`).join('')}</select>
     ${isAccount ? '<a class="action" href="#create">＋ Create account</a>' : '<label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="sort" aria-label="Sort by date"><option value="new">Newest first</option><option value="old">Oldest first</option></select>'}
     <button id="exportList">Export filtered CSV ↓</button></div><div id="list"></div>
@@ -82,7 +88,9 @@ function directory() {
       (isAccount || ((!$('from').value || r.Transaction_Date >= $('from').value) && (!$('to').value || r.Transaction_Date <= $('to').value))));
     if (!isAccount && $('sort').value === 'old') filtered.reverse();
     current = Math.min(current, Math.max(0, Math.ceil(filtered.length / size) - 1));
-    $('list').innerHTML = table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions');
+    $('list').innerHTML = !filtered.length && isAccount
+      ? '<p>No accounts found. <a class="action" href="#create">Create an account</a></p>'
+      : table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions');
     $('listcount').textContent = filtered.length ? `Page ${current + 1} of ${Math.ceil(filtered.length / size)} · ${filtered.length} records` : '0 records';
     $('prev').disabled = current === 0; $('next').disabled = (current + 1) * size >= filtered.length;
   }
@@ -100,19 +108,24 @@ function directory() {
 }
 function customer() {
   const a = accounts.find(x => x.id === selected) || accounts[0];
+  if (!a) {
+    $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','No customer accounts have been created yet.') +
+      '<section class="panel"><a class="action" href="#create">Create an account →</a></section>';
+    return;
+  }
   const sent = transactions.filter(r => successful(r) && r.Sender_Account_Number === a.number);
   const received = transactions.filter(r => successful(r) && r.Receiver_UPI_ID === a.upi);
   const sum = rows => rows.reduce((s,r) => s + Number(r.Amount),0);
   const activity = transactions.filter(r => r.Sender_Account_Number === a.number || r.Receiver_UPI_ID === a.upi);
-  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','Explore a fictional customer’s account summary and transaction activity.') +
-    `<div class="toolbar"><label for="customerSelect">Demo customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
+  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','Explore a customer’s account summary and transaction activity.') +
+    `<div class="toolbar"><label for="customerSelect">Customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
     <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${displayText(a.name)}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
-    metrics([['Demo balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
+    metrics([['Balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
     `<section class="panel"><h2>Account activity</h2>${table(activity)}</section>`;
   $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
 }
 function analytics() {
-  $('view').innerHTML = intro('BANKER WORKSPACE','Banking analytics','Explore the demonstration ledger by date, transaction value and rule distribution.') +
+  $('view').innerHTML = intro('BANKER WORKSPACE','Banking analytics','Explore the workspace ledger by date, transaction value and rule distribution.') +
     `<section class="panel"><div class="toolbar"><label>From <input id="aFrom" type="date"></label><label>To <input id="aTo" type="date"></label><button id="aReset">Clear dates</button></div></section><div id="analyticsResults"></div>`;
   function draw() {
     const rows = transactions.filter(r => (!$('aFrom').value || r.Transaction_Date >= $('aFrom').value) && (!$('aTo').value || r.Transaction_Date <= $('aTo').value));
@@ -134,7 +147,7 @@ function analytics() {
        <section class="panel"><h2>Normal vs flagged</h2>${bars([{label:'Normal successful',value:good.length-marked.length},{label:'Flagged',value:marked.length,color:'warn'}])}</section>
        <section class="panel"><h2>Rule distribution</h2><p class="sub">Records can match both rules.</p>${bars([{label:'Rule 1',value:r1,color:'warn'},{label:'Rule 2',value:r2,color:'amber'}])}</section>
        <section class="panel"><h2>Transaction status</h2>${bars([{label:'Success',value:good.length},{label:'Failed',value:rows.length-good.length,color:'amber'}])}</section>
-       <section class="panel"><h2>Account creation trends</h2><p class="sub">All demo accounts</p>${bars(creationDays)}</section>
+       <section class="panel"><h2>Account creation trends</h2><p class="sub">All accounts</p>${bars(creationDays)}</section>
        <section class="panel"><h2>High-value transactions</h2>${bars(good.filter(r => Number(r.Amount)>10000).map(r => ({label:r.Transaction_ID,value:Number(r.Amount)})),money)}</section>
       </div>`;
   }
@@ -142,15 +155,15 @@ function analytics() {
   $('aReset').onclick = () => { $('aFrom').value = ''; $('aTo').value = ''; draw(); }; draw();
 }
 function createAccount() {
-  $('view').innerHTML = intro('BANKER WORKSPACE','Create account','Enter fictional customer details to add a record to the demo directory.') +
+  $('view').innerHTML = intro('BANKER WORKSPACE','Create account','Enter customer details to add a record to the account directory.') +
     `<section class="panel">
-      <p class="sub">Demo records are kept in this browser tab’s session when storage is available. Do not enter real personal information.</p>
+      <p class="sub">Records are kept in this browser tab’s session when storage is available. Do not enter real personal information.</p>
       <form id="accountForm">
         <h2>Personal information</h2>
         <div class="formgrid">
-          <label>Full name<input name="name" required maxlength="80" placeholder="e.g. Priya Demo"></label>
+          <label>Full name<input name="name" required maxlength="80" placeholder="Full name"></label>
           <label>Email address<input name="email" type="email" required placeholder="priya@example.test"></label>
-          <label>Mobile number<input name="mobile" type="tel" pattern="[0-9]{10}" title="Enter 10 digits" required placeholder="10-digit demo number"></label>
+          <label>Mobile number<input name="mobile" type="tel" pattern="[0-9]{10}" title="Enter 10 digits" required placeholder="10-digit number"></label>
           <label>Date of birth<input name="dob" type="date" required max="${new Date().toISOString().slice(0,10)}"></label>
           <label>Residential address<input name="address" required maxlength="200"></label>
           <label>Nominee name<input name="nominee" required maxlength="80"></label>
@@ -159,32 +172,32 @@ function createAccount() {
         <h2 class="formheading">Account information</h2>
         <div class="formgrid">
           <label>Account type<select name="type"><option>Savings</option><option>Current</option></select></label>
-          <label>Demo opening balance (₹)<input name="balance" type="number" min="0" max="100000000" step="0.01" value="0" required></label>
+          <label>Opening balance (₹)<input name="balance" type="number" min="0" max="100000000" step="0.01" value="0" required></label>
           <label>Account status<select name="status"><option>Active</option><option>Inactive</option><option>Frozen</option></select></label>
         </div>
         <section id="photoModule"></section>
-        <p class="muted">The demo assigns an account number and UPI-style identifier automatically.</p>
-        <div class="toolbar"><button type="submit" class="primary">Create demo account</button><button type="reset">Reset</button><a class="action" href="#accounts">Cancel</a></div>
+        <p class="muted">The workspace assigns an account number and UPI-style identifier automatically.</p>
+        <div class="toolbar"><button type="submit" class="primary">Create account</button><button type="reset">Reset</button><a class="action" href="#accounts">Cancel</a></div>
         <p id="formMessage" role="status"></p>
       </form>
     </section>`;
-  camera = mountDemoCamera($('photoModule'));
+  camera = mountProfileCamera($('photoModule'));
   $('accountForm').addEventListener('reset', () => camera?.reset());
   $('accountForm').addEventListener('submit', e => {
     e.preventDefault();
     if (camera?.pending()) {
-      $('formMessage').textContent = 'Confirm the photo or cancel the camera before creating the demo account.';
+      $('formMessage').textContent = 'Confirm the photo or cancel the camera before creating the account.';
       return;
     }
     const f = new FormData(e.currentTarget);
     if (accounts.some(a => a.email === String(f.get('email')).trim().toLowerCase() || a.mobile === f.get('mobile'))) {
-      $('formMessage').textContent = 'That email or mobile number already exists in this demo session.';
+      $('formMessage').textContent = 'That email or mobile number already exists in this workspace session.';
       return;
     }
-    const n = accounts.length + 1;
+    const n = Math.max(0, ...accounts.map(a => Number(String(a.id).replace(/^C/, '')) || 0)) + 1;
     const account = {
       id:'C' + String(n).padStart(3,'0'), name:String(f.get('name')).trim(),
-      number:String(100000 + n), upi:'customer' + n + '@demo',
+      number:String(100000 + n), upi:'customer' + n + '@trustbank',
       type:f.get('type'), status:f.get('status'), balance:Number(f.get('balance')),
       email:String(f.get('email')).trim().toLowerCase(), mobile:f.get('mobile'),
       dob:f.get('dob'), address:f.get('address'), nominee:f.get('nominee'), relationship:f.get('relationship'),
@@ -195,8 +208,8 @@ function createAccount() {
     addedAccounts.push(account);
     const saved = saveSession();
     e.currentTarget.reset();
-    $('formMessage').textContent = 'Demo account created. Account ' + account.number + ' · ' + account.upi + (saved ? '' : ' (page memory only)');
-    $('notice').textContent = 'Customer added to the demo directory.';
+    $('formMessage').textContent = 'Account created. Account ' + account.number + ' · ' + account.upi + (saved ? '' : ' (page memory only)');
+    $('notice').textContent = 'Customer added to the account directory.';
   });
 }
 function detail(id) {
@@ -204,7 +217,7 @@ function detail(id) {
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<h2>Transaction ${r.Transaction_ID}</h2><p><b>${money(Number(r.Amount))}</b> · ${r.Transaction_Date} ${r.Transaction_Time}</p>
     <div class="detailgrid"><div><small>Sender</small><b>${r.Sender_Name}</b>${r.Sender_UPI_ID}</div><div><small>Recipient</small><b>${r.Receiver_Name}</b>${r.Receiver_UPI_ID}</div></div>
-    <p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Demo review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
+    <p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
   document.body.append(dialog);
   dialog.querySelector('#remarks').value = notes.get(id) || '';
   dialog.querySelector('#saveNote').onclick = () => { notes.set(id,dialog.querySelector('#remarks').value); saveSession(); dialog.close(); $('notice').textContent = 'Review note saved for this browser session.'; };
@@ -215,13 +228,14 @@ function accountDetail(id) {
   const a = accounts.find(x => x.id === id); if (!a) return;
   const dialog = document.createElement('dialog');
   const fields = [['Customer ID',a.id],['Account number',a.number],['UPI identifier',a.upi],['Type',a.type],
-    ['Status',a.status],['Opened',a.opened],['Demo balance',money(a.balance)],['Email',a.email || 'Not provided'],
-    ['Mobile',a.mobile || 'Not provided'],['Nominee',a.nominee || 'Not provided']];
+    ['Status',a.status],['Opened',a.opened],['Balance',money(a.balance)],['Email',a.email || 'Not provided'],
+    ['Mobile',a.mobile || 'Not provided'],['Address',a.address || 'Not provided'],['Date of birth',a.dob || 'Not provided'],
+    ['Nominee',a.nominee || 'Not provided'],['Nominee relationship',a.relationship || 'Not provided']];
   dialog.innerHTML = `<h2>${displayText(a.name)}</h2><div class="detailgrid">${fields.map(([k,v]) => `<div><small>${k}</small><b>${displayText(v)}</b></div>`).join('')}</div><div class="toolbar"><button>Close</button></div>`;
   if (a.photo) {
     const figure = document.createElement('figure'), img = document.createElement('img'), caption = document.createElement('figcaption');
-    figure.className = 'profile-photo'; img.src = a.photo; img.alt = 'Demo profile photograph';
-    caption.textContent = 'Demo profile photo · ' + new Date(a.photoCapturedAt).toLocaleString();
+    figure.className = 'profile-photo'; img.src = a.photo; img.alt = 'Profile photograph';
+    caption.textContent = 'Profile photo · ' + new Date(a.photoCapturedAt).toLocaleString();
     figure.append(img,caption); dialog.querySelector('.toolbar').before(figure);
   }
   document.body.append(dialog);

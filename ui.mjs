@@ -73,13 +73,6 @@ const drop = $('drop');
 for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, e => { e.preventDefault(); drop.classList.add('drag'); });
 for (const type of ['dragleave', 'drop']) drop.addEventListener(type, e => { e.preventDefault(); drop.classList.remove('drag'); });
 drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
-$('demo').addEventListener('click', async () => {
-  try {
-    const response = await fetch('./sample.csv');
-    if (!response.ok) throw new Error();
-    source = { name: 'Sample data', text: await response.text() }; analyse();
-  } catch { message('Could not load sample data.', true); }
-});
 for (const id of ['high', 'pair', 'minutes']) $(id).addEventListener('change', analyse);
 $('filter').addEventListener('change', render);
 $('search').addEventListener('input', render);
