@@ -1,6 +1,7 @@
 import { accounts, transactions } from './records.mjs';
 import { downloadCsv } from './downloads.mjs';
 import { mountProfileCamera } from './profile-camera.mjs';
+import { readTransactionPhoto, saveTransactionPhoto, removeTransactionPhoto } from './transaction-photos.mjs';
 import { mountPaymentSimulator } from './payment-simulator.mjs';
 import { makeSimulation, classifySimulations } from './simulation-records.mjs';
 const $ = id => document.getElementById(id);
@@ -280,12 +281,60 @@ function detail(id) {
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<h2>Transaction ${r.Transaction_ID}</h2><p><b>${money(Number(r.Amount))}</b> · ${r.Transaction_Date} ${r.Transaction_Time}</p>
     <div class="detailgrid"><div><small>Sender</small><b>${displayText(r.Sender_Name)}</b>${displayText(r.Sender_UPI_ID)}</div><div><small>Recipient</small><b>${displayText(r.Receiver_Name)}</b>${displayText(r.Receiver_UPI_ID)}</div></div>
-    <p>Rules: ${r.Fraud_Rules || 'None'}</p><p>Photographs: Not available</p><label>Review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
+    <p>Rules: ${r.Fraud_Rules || 'None'}</p><section id="transactionPhoto"></section><label>Review remarks<textarea id="remarks" placeholder="Add a session note"></textarea></label><div class="toolbar"><button id="saveNote">Save note</button><button id="closeDetail">Close</button></div>`;
   document.body.append(dialog);
+  const photoCleanup = r.Fraud_Rules ? mountTransactionPhoto(dialog.querySelector('#transactionPhoto'), id) : () => {};
   dialog.querySelector('#remarks').value = notes.get(id) || '';
   dialog.querySelector('#saveNote').onclick = () => { notes.set(id,dialog.querySelector('#remarks').value); saveSession(); dialog.close(); $('notice').textContent = 'Review note saved for this browser session.'; };
   dialog.querySelector('#closeDetail').onclick = () => dialog.close();
-  dialog.addEventListener('close',() => dialog.remove(),{once:true}); dialog.showModal();
+  dialog.addEventListener('close',() => { photoCleanup(); dialog.remove(); },{once:true}); dialog.showModal();
+}
+function mountTransactionPhoto(root, id) {
+  let capture = null;
+  function dispose() { capture?.dispose(); capture = null; }
+  function render(message = '') {
+    dispose();
+    root.innerHTML = '<h2 class="formheading">Transaction photograph</h2><p class="muted" role="status"></p><div class="photo-content"></div>';
+    const status = root.querySelector('[role="status"]'), content = root.querySelector('.photo-content');
+    status.textContent = message;
+    let record;
+    try { record = readTransactionPhoto(sessionStorage, id); }
+    catch { status.textContent = 'Session storage is unavailable. Photos cannot be saved or reviewed.'; return; }
+    const button = (label, action) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.onclick = action; content.append(b); return b;
+    };
+    if (record) {
+      const figure = document.createElement('figure'), img = document.createElement('img'), caption = document.createElement('figcaption');
+      figure.className = 'profile-photo'; img.src = record.photo; img.alt = 'Consented transaction photograph';
+      caption.textContent = 'Captured ' + new Date(record.photoCapturedAt).toLocaleString() + ' · Consent recorded ' + new Date(record.consentAt).toLocaleString();
+      figure.append(img, caption); content.append(figure);
+      button('Remove photograph', () => {
+        try { removeTransactionPhoto(sessionStorage, id); render('Photograph removed.'); }
+        catch { status.textContent = 'Could not remove the photograph from session storage.'; }
+      });
+      return;
+    }
+    if (!message) status.textContent = 'No photograph attached.';
+    button('Add photograph with consent', () => {
+      content.replaceChildren();
+      const cameraRoot = document.createElement('div'); content.append(cameraRoot);
+      capture = mountProfileCamera(cameraRoot, { transaction:true });
+      const actions = document.createElement('div'); actions.className = 'toolbar'; content.append(actions);
+      const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save photograph'; save.className = 'primary';
+      const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel';
+      actions.append(save, cancel);
+      cancel.onclick = () => render('Photograph capture canceled.');
+      save.onclick = () => {
+        const photo = capture.getPhoto(), consentAt = capture.getConsentAt();
+        if (!photo.photo || !consentAt) { status.textContent = 'Obtain consent, capture and confirm the photo first.'; return; }
+        try { saveTransactionPhoto(sessionStorage, id, photo, consentAt); render('Photograph saved for this browser tab’s session.'); }
+        catch { status.textContent = 'Could not save the photograph. Browser storage may be full or unavailable.'; }
+      };
+    });
+  }
+  render();
+  return dispose;
 }
 function accountDetail(id) {
   const a = accounts.find(x => x.id === id); if (!a) return;

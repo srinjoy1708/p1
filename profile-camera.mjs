@@ -1,9 +1,10 @@
-export function mountProfileCamera(root) {
+export function mountProfileCamera(root, { transaction = false } = {}) {
   let stream = null, photo = null, capturedAt = null, generation = 0, currentMode = 'idle';
+  let consentAt = null;
   root.innerHTML = `
-    <h2 class="formheading">Profile photograph</h2>
+    <h2 class="formheading">${transaction ? 'Transaction photograph' : 'Profile photograph'}</h2>
     <p class="sub">Optional. Capture a photo only with the participant’s consent. The photo stays in this browser tab’s session.</p>
-    <label class="consent"><input type="checkbox" id="photoConsent"> I consent to capturing a profile photo.</label>
+    <label class="consent"><input type="checkbox" id="photoConsent"> ${transaction ? 'The participant consents to capturing and storing this photo with the flagged transaction for later review.' : 'I consent to capturing a profile photo.'}</label>
     <div class="camera-preview" id="cameraPreview" hidden>
       <video id="cameraVideo" autoplay muted playsinline hidden></video>
       <img id="cameraImage" alt="Captured profile photograph" hidden>
@@ -61,7 +62,10 @@ export function mountProfileCamera(root) {
       el('cameraStatus').textContent = error.name === 'NotAllowedError' ? 'Camera permission was denied. You can continue without a photo.' : 'Could not open the camera. Check your device and try again.';
     }
   }
-  consent.addEventListener('change', () => { if (!consent.checked) clear(); else el('cameraStart').disabled = false; });
+  consent.addEventListener('change', () => {
+    consentAt = consent.checked ? new Date().toISOString() : null;
+    if (!consent.checked) clear(); else el('cameraStart').disabled = false;
+  });
   el('cameraStart').onclick = start;
   el('cameraRetake').onclick = start;
   el('cameraCancel').onclick = clear;
@@ -76,7 +80,7 @@ export function mountProfileCamera(root) {
     image.src = photo; stop(); buttons('review');
     el('cameraStatus').textContent = 'Review the photo, then confirm or retake.';
   };
-  el('cameraConfirm').onclick = () => { buttons('confirmed'); el('cameraStatus').textContent = 'Photo confirmed. It will be attached to the profile.'; };
+  el('cameraConfirm').onclick = () => { buttons('confirmed'); el('cameraStatus').textContent = transaction ? 'Photo confirmed. Save it with the transaction below.' : 'Photo confirmed. It will be attached to the profile.'; };
   buttons('idle');
   let confirmed = false;
   el('cameraConfirm').addEventListener('click', () => { confirmed = true; });
@@ -84,8 +88,9 @@ export function mountProfileCamera(root) {
   consent.addEventListener('change', () => { if (!consent.checked) confirmed = false; });
   return {
     getPhoto: () => confirmed && consent.checked ? { photo, photoCapturedAt:capturedAt } : {},
+    getConsentAt: () => consent.checked ? consentAt : null,
     pending: () => ['opening','live','review'].includes(currentMode),
-    reset: () => { confirmed = false; consent.checked = false; clear(); },
+    reset: () => { confirmed = false; consentAt = null; consent.checked = false; clear(); },
     dispose: stop
   };
 }
