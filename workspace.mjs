@@ -8,7 +8,7 @@ const displayText = value => {
   return element.innerHTML;
 };
 const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:2 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard' };
+const titles = { overview:'Overview', accounts:'Customer accounts', created:'Created accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', analytics:'Analytics', customer:'Customer dashboard', 'customer-transactions':'Customer transactions' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
@@ -121,8 +121,52 @@ function customer() {
     `<div class="toolbar"><label for="customerSelect">Customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
     <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${displayText(a.name)}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
     metrics([['Balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
-    `<section class="panel"><h2>Account activity</h2>${table(activity)}</section>`;
+    `<section class="panel"><h2>Account activity</h2>${customerTable(activity,a)}
+      <p><a class="action" href="#customer-transactions">View customer transactions →</a></p></section>`;
   $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
+}
+function customerTable(rows, account) {
+  if (!rows.length) return '<p class="muted">No transactions for this account.</p>';
+  return `<div class="tablewrap"><table><thead><tr><th>Transaction</th><th>Direction</th><th>Counterparty</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead><tbody>
+    ${rows.map(r => {
+      const sent = r.Sender_Account_Number === account.number;
+      return `<tr><td>${displayText(r.Transaction_ID)}</td><td>${sent ? 'Sent' : 'Received'}</td>
+        <td>${displayText(sent ? r.Receiver_Name : r.Sender_Name)}</td><td>${money(Number(r.Amount))}</td>
+        <td>${displayText(r.Transaction_Date)} ${displayText(r.Transaction_Time)}</td><td>${displayText(r.Transaction_Status)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+function customerTransactions() {
+  const a = accounts.find(x => x.id === selected) || accounts[0];
+  $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer transactions','View the selected account’s sent and received transactions.');
+  if (!a) {
+    $('view').innerHTML += '<section class="panel"><p>No customer accounts have been created yet.</p><a class="action" href="#create">Create an account →</a></section>';
+    return;
+  }
+  selected = a.id;
+  $('view').innerHTML += `<section class="panel">
+    <div class="toolbar"><label for="historyCustomer">Customer</label>
+      <select id="historyCustomer">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select>
+      <label>Direction <select id="direction"><option value="all">All</option><option value="sent">Sent</option><option value="received">Received</option></select></label>
+      <label>From <input id="historyFrom" type="date"></label><label>To <input id="historyTo" type="date"></label>
+      <button id="historyExport">Export CSV ↓</button></div><div id="historyList"></div><p id="historyCount" class="muted"></p>
+    </section>`;
+  let rows = [];
+  function update() {
+    const direction = $('direction').value, from = $('historyFrom').value, to = $('historyTo').value;
+    rows = transactions.filter(r => {
+      const sent = r.Sender_Account_Number === a.number, received = r.Receiver_UPI_ID === a.upi;
+      return (sent || received) && (direction === 'all' || (direction === 'sent' ? sent : received)) &&
+        (!from || r.Transaction_Date >= from) && (!to || r.Transaction_Date <= to);
+    });
+    $('historyList').innerHTML = customerTable(rows,a);
+    $('historyCount').textContent = rows.length + ' transactions';
+    $('historyExport').disabled = !rows.length;
+  }
+  $('historyCustomer').onchange = e => { selected = e.target.value; customerTransactions(); };
+  for (const id of ['direction','historyFrom','historyTo']) $(id).onchange = update;
+  $('historyExport').onclick = () => downloadCsv('customer-transactions.csv',rows,
+    ['Transaction_ID','Sender_Name','Receiver_Name','Amount','Transaction_Date','Transaction_Time','Transaction_Status']);
+  update();
 }
 function analytics() {
   $('view').innerHTML = intro('BANKER WORKSPACE','Banking analytics','Explore the workspace ledger by date, transaction value and rule distribution.') +
@@ -253,7 +297,7 @@ function navigate() {
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
+  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'customer-transactions') customerTransactions(); else if (page === 'create') createAccount(); else if (page === 'analytics') analytics(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
 window.addEventListener('pagehide',() => camera?.dispose());
