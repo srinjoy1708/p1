@@ -107,7 +107,7 @@ function overview() {
 function directory() {
   const isAccount = page === 'accounts' || page === 'created', isFlag = page === 'flags';
   const data = isAccount ? accounts : isFlag ? flagged : transactions;
-  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],page === 'created' ? 'View the accounts created in this browser session and open their full details.' : isAccount ? 'Browse the customer account directory.' : isFlag ? 'Review transactions matching the configured financial thresholds.' : page === 'transactions' ? 'Browse the complete ledger and compare available sender and recipient account photos.' : 'Browse the complete workspace transaction ledger.') +
+  $('view').innerHTML = intro('BANKER WORKSPACE',titles[page],page === 'created' ? 'View the accounts created in this browser session and open their full details.' : isAccount ? 'Browse the customer account directory.' : isFlag ? 'Review flagged transactions and compare available sender and recipient account photos.' : page === 'transactions' ? 'Browse the complete ledger and compare available sender and recipient account photos.' : 'Browse the complete workspace transaction ledger.') +
     `<section class="panel"><div class="toolbar"><input id="query" placeholder="Search records" aria-label="Search records"><select id="filter" aria-label="Filter records"><option value="">All records</option>${(isAccount ? ['Active','Inactive','Frozen'] : isFlag ? ['R1','R2'] : ['Success','Failed']).map(s => `<option>${s}</option>`).join('')}</select>
     ${isAccount ? '<a class="action" href="#create">＋ Create account</a>' : '<label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="sort" aria-label="Sort by date"><option value="new">Newest first</option><option value="old">Oldest first</option></select>'}
     <button id="exportList">Export filtered CSV ↓</button></div><div id="list"></div>
@@ -123,7 +123,7 @@ function directory() {
     current = Math.min(current, Math.max(0, Math.ceil(filtered.length / size) - 1));
     $('list').innerHTML = !filtered.length && isAccount
       ? '<p>No accounts found. <a class="action" href="#create">Create an account</a></p>'
-      : table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions',page === 'transactions');
+      : table(filtered.slice(current * size, (current + 1) * size),isAccount ? 'accounts' : 'transactions',page === 'transactions' || page === 'flags');
     $('listcount').textContent = filtered.length ? `Page ${current + 1} of ${Math.ceil(filtered.length / size)} · ${filtered.length} records` : '0 records';
     $('prev').disabled = current === 0; $('next').disabled = (current + 1) * size >= filtered.length;
   }
