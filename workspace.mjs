@@ -1,7 +1,12 @@
 import { accounts, transactions } from './demo-data.mjs';
 const $ = id => document.getElementById(id);
+const displayText = value => {
+  const element = document.createElement('span');
+  element.textContent = String(value);
+  return element.innerHTML;
+};
 const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(n);
-const titles = { overview:'Overview', accounts:'Customer accounts', transactions:'Transaction history', flags:'Flagged activity', customer:'Customer dashboard' };
+const titles = { overview:'Overview', accounts:'Customer accounts', create:'Create account', transactions:'Transaction history', flags:'Flagged activity', customer:'Customer dashboard' };
 const successful = r => r.Transaction_Status === 'Success';
 const flagged = transactions.filter(r => r.Fraud_Rules);
 const notes = new Map();
@@ -26,7 +31,7 @@ function table(rows, mode = 'transactions') {
   const isAccount = mode === 'accounts';
   const headers = isAccount ? ['Customer','Account','UPI ID','Type','Status'] : ['Transaction','Sender','Recipient','Amount','Date','Status','Rules',''];
   const body = rows.map(r => {
-    if (isAccount) return `<tr><td>${r.name}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td></tr>`;
+    if (isAccount) return `<tr><td>${displayText(r.name)}<div class="muted">${r.id}</div></td><td>${r.number}</td><td>${r.upi}</td><td>${r.type}</td><td><span class="pill ${r.status === 'Active' ? '' : 'other'}">${r.status}</span></td></tr>`;
     return `<tr><td>${r.Transaction_ID}</td><td>${r.Sender_Name}</td><td>${r.Receiver_Name}</td><td>${money(Number(r.Amount))}</td><td>${r.Transaction_Date} ${r.Transaction_Time.slice(0,5)}</td><td><span class="pill ${successful(r) ? '' : 'other'}">${r.Transaction_Status}</span></td><td><span class="pill ${r.Fraud_Rules ? 'flag' : 'other'}">${r.Fraud_Rules || '—'}</span></td><td><button data-detail="${r.Transaction_ID}">Details</button></td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${headers.length}">No matching records.</td></tr>`}</tbody></table></div>`;
@@ -64,11 +69,59 @@ function customer() {
   const sum = rows => rows.reduce((s,r) => s + Number(r.Amount),0);
   const activity = transactions.filter(r => r.Sender_Account_Number === a.number || r.Receiver_UPI_ID === a.upi);
   $('view').innerHTML = intro('CUSTOMER WORKSPACE','Customer dashboard','Explore a fictional customer’s account summary and transaction activity.') +
-    `<div class="toolbar"><label for="customerSelect">Demo customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
-    <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${a.name}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
+    `<div class="toolbar"><label for="customerSelect">Demo customer</label><select id="customerSelect">${accounts.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${displayText(x.name)}</option>`).join('')}</select></div>
+    <div class="hero"><div class="eyebrow">ACCOUNT SUMMARY</div><h2>${displayText(a.name)}</h2><p>${a.type} · Account •••• ${a.number.slice(-4)} · ${a.upi}</p></div>` +
     metrics([['Demo balance',money(a.balance)],['Money sent',money(sum(sent))],['Money received',money(sum(received))],['Account status',a.status]]) +
     `<section class="panel"><h2>Account activity</h2>${table(activity)}</section>`;
   $('customerSelect').addEventListener('change',e => { selected = e.target.value; customer(); });
+}
+function createAccount() {
+  $('view').innerHTML = intro('BANKER WORKSPACE','Create account','Enter fictional customer details to add a record to the demo directory.') +
+    `<section class="panel">
+      <p class="sub">Demo records last until the page is refreshed. Do not enter real personal information.</p>
+      <form id="accountForm">
+        <h2>Personal information</h2>
+        <div class="formgrid">
+          <label>Full name<input name="name" required maxlength="80" placeholder="e.g. Priya Demo"></label>
+          <label>Email address<input name="email" type="email" required placeholder="priya@example.test"></label>
+          <label>Mobile number<input name="mobile" type="tel" pattern="[0-9]{10}" title="Enter 10 digits" required placeholder="10-digit demo number"></label>
+          <label>Date of birth<input name="dob" type="date" required max="${new Date().toISOString().slice(0,10)}"></label>
+          <label>Residential address<input name="address" required maxlength="200"></label>
+          <label>Nominee name<input name="nominee" required maxlength="80"></label>
+          <label>Nominee relationship<input name="relationship" required maxlength="50"></label>
+        </div>
+        <h2 class="formheading">Account information</h2>
+        <div class="formgrid">
+          <label>Account type<select name="type"><option>Savings</option><option>Current</option></select></label>
+          <label>Demo opening balance (₹)<input name="balance" type="number" min="0" max="100000000" step="0.01" value="0" required></label>
+          <label>Account status<select name="status"><option>Active</option><option>Inactive</option><option>Frozen</option></select></label>
+        </div>
+        <p class="muted">The demo assigns an account number and UPI-style identifier automatically.</p>
+        <div class="toolbar"><button type="submit" class="primary">Create demo account</button><button type="reset">Reset</button><a class="action" href="#accounts">Cancel</a></div>
+        <p id="formMessage" role="status"></p>
+      </form>
+    </section>`;
+  $('accountForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (accounts.some(a => a.email === String(f.get('email')).trim().toLowerCase() || a.mobile === f.get('mobile'))) {
+      $('formMessage').textContent = 'That email or mobile number already exists in this demo session.';
+      return;
+    }
+    const n = accounts.length + 1;
+    const account = {
+      id:'C' + String(n).padStart(3,'0'), name:String(f.get('name')).trim(),
+      number:String(100000 + n), upi:'customer' + n + '@demo',
+      type:f.get('type'), status:f.get('status'), balance:Number(f.get('balance')),
+      email:String(f.get('email')).trim().toLowerCase(), mobile:f.get('mobile'),
+      dob:f.get('dob'), address:f.get('address'), nominee:f.get('nominee'), relationship:f.get('relationship'),
+      opened:new Date().toISOString().slice(0,10)
+    };
+    accounts.push(account);
+    e.currentTarget.reset();
+    $('formMessage').textContent = 'Demo account created. Account ' + account.number + ' · ' + account.upi;
+    $('notice').textContent = 'Customer added to the demo directory.';
+  });
 }
 function detail(id) {
   const r = transactions.find(t => t.Transaction_ID === id); if (!r) return;
@@ -86,6 +139,6 @@ function navigate() {
   page = Object.hasOwn(titles,hash) ? hash : 'overview';
   $('crumb').textContent = titles[page]; $('notice').textContent = '';
   document.querySelectorAll('[data-page]').forEach(a => { a.classList.toggle('active',a.dataset.page === page); if (a.dataset.page === page) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  if (page === 'overview') overview(); else if (page === 'customer') customer(); else directory();
+  if (page === 'overview') overview(); else if (page === 'customer') customer(); else if (page === 'create') createAccount(); else directory();
 }
 window.addEventListener('hashchange',navigate); navigate();
