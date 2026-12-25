@@ -42,3 +42,16 @@ button:disabled{opacity:.45;cursor:default}
 .profile-photo{margin:16px 0}.profile-photo img{display:block;width:140px;max-height:170px;object-fit:contain;border-radius:10px;background:#eef3fa}
 .profile-photo figcaption{font-size:12px;color:#61718a;margin-top:6px}
 
+/* Heritage banking finish */
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#29312e;background:#f5f2eb}
+.sidebar{background:#172b2a;color:#e8e6df;border-right:1px solid #b79a63}.logo{border-radius:50%;background:#b79a63;color:#172b2a;font-family:Georgia,serif;box-shadow:inset 0 0 0 1px #d8c69e}
+.brand{letter-spacing:.14em}.brand small,.home-link{color:#c7b991}.navlabel{color:#b2ad9c}nav a{color:#d4d8d0;border-radius:3px}nav a:hover,nav a.active{background:#29413a;color:#fff}nav a.active{box-shadow:inset 3px 0 #c4a66a}
+.sidefoot{border-color:#40534a;color:#e2dfd5}.sidefoot small{color:#c2c0b5}.header{background:#fbfaf6;border-color:#e1dbce;color:#74776f}.workspace-badge{border-color:#d1c4a5;background:#f1ede3;color:#665638;border-radius:2px}
+.eyebrow{color:#8a7445;letter-spacing:.18em}h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.025em;color:#172b2a;font-weight:500}
+.hero{background:linear-gradient(115deg,#172b2a,#25433d);border:1px solid #344c42;border-radius:4px}.hero:after{border-color:#d9c89a0b}.hero .eyebrow{color:#d2bc85}.hero p{color:#d7ded7}
+.card,.panel{background:#fbfaf6;border-color:#ded8ca;border-radius:4px;box-shadow:0 7px 22px #26372a0a}.card span,.sub,.muted{color:#74776f}.card strong{color:#172b2a}
+.track{background:#eae5d9}.fill{background:#7b896c}.fill.warn{background:#b75d4c}.fill.amber{background:#b39458}
+input,select,button,.action,textarea{border-color:#d3cbb9;border-radius:3px;color:#293b35}button,.action{color:#5c4c2d}button:hover,.action:hover{background:#f1ede3}
+th{color:#6e716b;background:#f2efe7}td,th{border-color:#e8e2d6}.pill{background:#e5ecdf;color:#426143}.pill.flag{background:#f5e5df;color:#8f4437}.pill.other{background:#ebe8e0;color:#59615b}
+button.primary{background:#203b35;color:#fff;border-color:#203b35}.detailgrid div{background:#f2efe7}.detailgrid small{color:#74776f}.camera-preview{background:#172b2a}.profile-photo img{background:#f0ede5}
+

@@ -38,3 +38,10 @@ footer{padding:30px 0 8px;font-size:12px;color:#65758c}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
 @media(max-width:600px){main{padding:22px 14px}.panel{padding:16px}.top{padding:14px}.brand small{font-size:8px}.controls button,.toolbar button{width:100%}}
+
+/* Heritage banking finish */
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#29312e;background:#f5f2eb}
+.top{background:#172b2a;border-bottom:1px solid #b79a63}.mark{border-radius:50%;background:#b79a63;color:#172b2a;font-family:Georgia,serif;box-shadow:inset 0 0 0 1px #d8c69e}.brand small{color:#c7b991}.badge{border-radius:3px;border-color:#66756d;color:#e2dfd5}
+.intro{padding-top:24px}.eyebrow{color:#8a7445;letter-spacing:.18em}h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.025em;color:#172b2a;font-weight:500}
+.panel{background:#fbfaf6;border-color:#ded8ca;border-radius:4px;box-shadow:0 7px 22px #26372a0a}.drop{border-color:#d1c4a5;background:#f6f3eb}.drop:hover{background:#f1ede3}.fileicon{background:#eee9dc;color:#75613c}
+input,select,button,.button{border-color:#d3cbb9;border-radius:3px;color:#293b35}button,.button{background:#203b35;color:#fff}button:hover,.button:hover{background:#2e5048}
